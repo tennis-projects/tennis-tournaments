@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import * as api from '../api';
 import { useData } from '../hooks/data';
 import PlayoffSizeSelect from '../components/PlayoffSizeSelect';
+import { splitName } from '../lib/names';
 import { BEST_OF_LABEL } from '../lib/score';
 import { GROUP_KEYS, type BestOf, type GroupKey } from '../types';
 
@@ -56,7 +57,8 @@ export default function NewTournament() {
     if (existing) {
       if (!chosen.has(existing.id)) add(g, existing.id);
     } else {
-      const id = await api.addPlayer(n, null);
+      const { firstName, lastName } = splitName(n);
+      const id = await api.addPlayer(firstName, lastName, null);
       add(g, id);
     }
     setNewNames((s) => ({ ...s, [g]: '' }));
@@ -226,7 +228,7 @@ export default function NewTournament() {
             <div className="flex gap-2">
               <input
                 className="field"
-                placeholder="Новый игрок: имя"
+                placeholder="Новый: Имя Фамилия"
                 value={newNames[g]}
                 onChange={(e) => setNewNames((s) => ({ ...s, [g]: e.target.value }))}
                 onKeyDown={(e) => {

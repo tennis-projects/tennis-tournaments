@@ -9,6 +9,8 @@ interface Props {
   p1: string | null;
   p2: string | null;
   name: (id: string | null) => string;
+  /** короткое имя для подписей у сетов */
+  short?: (id: string | null) => string;
   sets: SetScore[];
   bestOf: BestOf;
   editable: boolean;
@@ -20,14 +22,25 @@ interface Props {
   onClose: () => void;
 }
 
-type Draft = { a: string; b: string }[];
+/** Черновик ввода: геймы сета и, если включён, тай-брейк. */
+type Draft = { a: string; b: string; tb: boolean; ta: string; tbb: string }[];
 
 const toDraft = (sets: SetScore[], n: number): Draft =>
-  Array.from({ length: n }, (_, i) => ({ a: sets[i] ? String(sets[i].a) : '', b: sets[i] ? String(sets[i].b) : '' }));
+  Array.from({ length: n }, (_, i) => {
+    const s = sets[i];
+    return {
+      a: s ? String(s.a) : '',
+      b: s ? String(s.b) : '',
+      tb: Boolean(s?.tb),
+      ta: s?.tb ? String(s.tb.a) : '',
+      tbb: s?.tb ? String(s.tb.b) : '',
+    };
+  });
 
 /** Карточка матча: статус, счёт по сетам, для админа — ввод счёта. */
 export default function MatchDialog(props: Props) {
   const { title, subtitle, p1, p2, name, sets, bestOf, editable, lockedReason, onSave, confirmText, onClose } = props;
+  const short = props.short ?? name;
   const [draft, setDraft] = useState<Draft>(() => toDraft(sets, bestOf));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,14 +66,20 @@ export default function MatchDialog(props: Props) {
     const out: SetScore[] = [];
     let gap = false;
     for (let i = 0; i < draft.length; i++) {
-      const { a, b } = draft[i];
+      const { a, b, tb, ta, tbb } = draft[i];
       if (a === '' && b === '') {
+        if (tb && (ta !== '' || tbb !== '')) return `Сет ${i + 1}: сначала введите счёт сета`;
         gap = true;
         continue;
       }
       if (a === '' || b === '') return `Сет ${i + 1}: введите оба числа`;
       if (gap) return `Сначала заполните сет ${i}`;
-      out.push({ a: Number(a), b: Number(b) });
+      const set: SetScore = { a: Number(a), b: Number(b) };
+      if (tb) {
+        if (ta === '' || tbb === '') return `Сет ${i + 1}: введите счёт тай-брейка или уберите его`;
+        set.tb = { a: Number(ta), b: Number(tbb) };
+      }
+      out.push(set);
     }
     return validateSets(out, bestOf) ?? out;
   }
@@ -137,12 +156,13 @@ export default function MatchDialog(props: Props) {
             <tbody>
               {([1, 2] as const).map((side) => (
                 <tr key={side}>
-                  <td className="pr-3 text-xs text-muted max-w-24 truncate">{name(side === 1 ? p1 : p2)}</td>
+                  <td className="pr-3 text-xs text-muted max-w-24 truncate">{short(side === 1 ? p1 : p2)}</td>
                   {draft.map((d, i) => {
                     const v = side === 1 ? d.a : d.b;
                     const saved = sets[i];
                     const mine = saved ? (side === 1 ? saved.a : saved.b) : null;
                     const theirs = saved ? (side === 1 ? saved.b : saved.a) : null;
+                    const tbMine = saved?.tb ? (side === 1 ? saved.tb.a : saved.tb.b) : null;
                     return (
                       <td key={i} className="p-1">
                         {canEdit ? (
@@ -173,7 +193,10 @@ export default function MatchDialog(props: Props) {
                               mine == null ? 'text-muted' : mine > (theirs ?? 0) ? 'font-bold' : 'text-muted'
                             }`}
                           >
-                            {mine ?? '-'}
+                            <span>
+                              {mine ?? '-'}
+                              {tbMine != null && <sup className="text-[10px] font-normal text-muted ml-0.5">({tbMine})</sup>}
+                            </span>
                           </div>
                         )}
                       </td>
@@ -183,15 +206,73 @@ export default function MatchDialog(props: Props) {
               ))}
               <tr>
                 <td />
-                {draft.map((_, i) => (
-                  <td key={i} className="text-center text-xs text-muted pt-1">
-                    {i + 1}
+                {draft.map((d, i) => (
+                  <td key={i} className="text-center text-xs text-muted pt-1 align-top">
+                    <div>{i + 1}</div>
+                    {canEdit && !d.tb && (
+                      <button
+                        type="button"
+                        className="mt-1 text-[11px] font-semibold text-court-600 hover:underline whitespace-nowrap"
+                        title={`Добавить тай-брейк в сете ${i + 1}`}
+                        onClick={() => {
+                          const next = draft.map((x) => ({ ...x }));
+                          next[i].tb = true;
+                          setDraft(next);
+                        }}
+                      >
+                        + ТБ
+                      </button>
+                    )}
                   </td>
                 ))}
               </tr>
             </tbody>
           </table>
         </div>
+
+        {/* тай-брейки */}
+        {canEdit &&
+          draft.map((d, i) =>
+            d.tb ? (
+              <div key={i} className="mt-3 flex items-center justify-center gap-2 text-sm">
+                <span className="text-muted text-xs w-28 text-right">Тай-брейк, сет {i + 1}</span>
+                {(['ta', 'tbb'] as const).map((k, j) => (
+                  <span key={k} className="contents">
+                    {j === 1 && <span className="text-muted">:</span>}
+                    <input
+                      className="w-11 h-9 text-center rounded-lg border border-line bg-paper font-bold focus:outline-2 focus:outline-court-500 focus:bg-white"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      value={d[k]}
+                      aria-label={`Тай-брейк сет ${i + 1}, ${short(j === 0 ? p1 : p2)}`}
+                      onChange={(e) => {
+                        const next = draft.map((x) => ({ ...x }));
+                        next[i][k] = e.target.value;
+                        setDraft(next);
+                        setErr('');
+                      }}
+                    />
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  className="text-clay-600 text-lg leading-none px-1"
+                  title="Убрать тай-брейк"
+                  onClick={() => {
+                    const next = draft.map((x) => ({ ...x }));
+                    next[i] = { ...next[i], tb: false, ta: '', tbb: '' };
+                    setDraft(next);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ) : null,
+          )}
+        {!canEdit && sets.some((x) => x.tb) && (
+          <p className="text-center text-xs text-muted mt-2">В скобках — очки тай-брейка</p>
+        )}
         <p className="text-center text-xs text-muted mt-2">Формат: {BEST_OF_LABEL[bestOf]}</p>
 
         {canEdit && (

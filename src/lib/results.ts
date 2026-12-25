@@ -4,20 +4,25 @@ import { matchState } from './score';
 import { activeGroups, allStandings, type StandingRow } from './standings';
 
 /**
- * Очки рейтинга сезона за итоговое место в турнире.
- * Индекс 0 = 1 место, 1 = 2 место и т.д. Всем, кто ниже, — PARTICIPATION_POINTS.
- * Если место делят несколько игроков (например, проигравшие в 1/4 — все «5 место»), очки у них одинаковые.
+ * Очки рейтинга сезона за турнир.
+ * 1–4 места — PLACE_POINTS (если место делят двое, например 3-е без матча за 3 место, — оба получают его очки).
+ * Остальные: PROGRESS_POINTS, если выиграл хотя бы один матч в группе или вышел в плей-офф,
+ * иначе PARTICIPATION_POINTS за участие.
  */
-export const RATING_POINTS = [100, 70, 50, 40, 25, 20, 15, 12, 10, 8, 6, 4];
-export const PARTICIPATION_POINTS = 2;
+export const PLACE_POINTS = [100, 70, 50, 40];
+export const PROGRESS_POINTS = 20;
+export const PARTICIPATION_POINTS = 5;
 
-export function pointsForPlace(place: number): number {
-  return RATING_POINTS[place - 1] ?? PARTICIPATION_POINTS;
+export function pointsFor(place: number, wonGroupMatch: boolean, inPlayoff: boolean): number {
+  if (place <= PLACE_POINTS.length) return PLACE_POINTS[place - 1];
+  return wonGroupMatch || inPlayoff ? PROGRESS_POINTS : PARTICIPATION_POINTS;
 }
 
 export interface Placing {
   playerId: string;
   place: number;
+  /** очки рейтинга за этот турнир */
+  points: number;
 }
 
 /**
@@ -39,9 +44,11 @@ export function finalPlacings(t: Tournament): Placing[] {
 
   const out: Placing[] = [];
   const used = new Set<string>();
+  const inPlayoff = new Set((t.playoff?.slots ?? []).filter((x): x is string => Boolean(x)));
+  const pts = (id: string, place: number) => pointsFor(place, (rowOf.get(id)?.wins ?? 0) > 0, inPlayoff.has(id));
   const push = (ids: string[], place: number) => {
     for (const id of ids.filter((x) => !used.has(x)).sort(byStats)) {
-      out.push({ playerId: id, place });
+      out.push({ playerId: id, place, points: pts(id, place) });
       used.add(id);
     }
   };
@@ -78,7 +85,7 @@ export function finalPlacings(t: Tournament): Placing[] {
 
   const rest = [...rowOf.keys()].filter((id) => !used.has(id)).sort(byStats);
   for (const id of rest) {
-    out.push({ playerId: id, place: out.length + 1 });
+    out.push({ playerId: id, place: out.length + 1, points: pts(id, out.length + 1) });
     used.add(id);
   }
   return out;
@@ -124,9 +131,12 @@ export interface SeasonRow {
   points: number;
   tournaments: number;
   titles: number;
+  silvers: number;
   podiums: number;
   wins: number;
   losses: number;
+  /** процент выигранных матчей, 0–100; null — не сыграл ни одного */
+  winPct: number | null;
   gamesDiff: number;
   best: number;
 }
@@ -146,18 +156,21 @@ export function seasonRating(tournaments: Tournament[], season: string, currentN
           points: 0,
           tournaments: 0,
           titles: 0,
+          silvers: 0,
           podiums: 0,
           wins: 0,
           losses: 0,
+          winPct: null,
           gamesDiff: 0,
           best: Infinity,
         };
         rows.set(id, r);
       }
       const rec = playerRecord(t, id);
-      r.points += pointsForPlace(pl.place);
+      r.points += pl.points;
       r.tournaments++;
       if (pl.place === 1) r.titles++;
+      if (pl.place === 2) r.silvers++;
       if (pl.place <= 3) r.podiums++;
       r.best = Math.min(r.best, pl.place);
       r.wins += rec.wins;
@@ -165,7 +178,11 @@ export function seasonRating(tournaments: Tournament[], season: string, currentN
       r.gamesDiff += rec.gamesFor - rec.gamesAgainst;
     }
   }
+  for (const r of rows.values()) {
+    const n = r.wins + r.losses;
+    r.winPct = n ? Math.round((r.wins / n) * 100) : null;
+  }
   return [...rows.values()].sort(
-    (a, b) => b.points - a.points || b.titles - a.titles || b.wins - a.wins || b.gamesDiff - a.gamesDiff || a.name.localeCompare(b.name, 'ru'),
+    (a, b) => b.points - a.points || b.titles - a.titles || b.silvers - a.silvers || b.wins - a.wins || b.gamesDiff - a.gamesDiff || a.name.localeCompare(b.name, 'ru'),
   );
 }

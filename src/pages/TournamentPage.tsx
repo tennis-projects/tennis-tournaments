@@ -8,9 +8,9 @@ import MatchDialog from '../components/MatchDialog';
 import MatchLines, { StatusPill } from '../components/MatchLines';
 import PlayoffSizeSelect from '../components/PlayoffSizeSelect';
 import StatusBadge, { formatDate } from '../components/StatusBadge';
-import { useData, useNameOf } from '../hooks/data';
+import { useData, useNameOf, useShortNameOf } from '../hooks/data';
 import { bracketDone, qualifiers, resolveBracket, roundName, seedBracket } from '../lib/playoff';
-import { finalPlacings, playerRecord, pointsForPlace, tournamentPlayerIds } from '../lib/results';
+import { finalPlacings, playerRecord, tournamentPlayerIds } from '../lib/results';
 import { BEST_OF_LABEL, matchState } from '../lib/score';
 import { activeGroups, allGroupMatchesPlayed, allStandings, sortedMatches } from '../lib/standings';
 import type { BestOf, Tournament } from '../types';
@@ -39,6 +39,7 @@ export default function TournamentPage() {
 function TournamentView({ t }: { t: Tournament }) {
   const { isAdmin } = useData();
   const name = useNameOf(t);
+  const short = useShortNameOf(t);
   const hasPlayoff = t.playoffSize >= 2;
   const [tab, setTab] = useState<Tab>(t.status === 'finished' ? 'results' : t.status === 'playoff' ? 'playoff' : 'groups');
   const [open, setOpen] = useState<Open>(null);
@@ -81,19 +82,19 @@ function TournamentView({ t }: { t: Tournament }) {
         ))}
       </div>
 
-      {tab === 'groups' && <GroupsTab t={t} name={name} onOpen={(id) => setOpen({ kind: 'group', id })} />}
-      {tab === 'matches' && <MatchesTab t={t} name={name} onOpen={(id) => setOpen({ kind: 'group', id })} />}
-      {tab === 'playoff' && <PlayoffTab t={t} name={name} onOpen={(id) => setOpen({ kind: 'playoff', id })} />}
+      {tab === 'groups' && <GroupsTab t={t} name={name} short={short} onOpen={(id) => setOpen({ kind: 'group', id })} />}
+      {tab === 'matches' && <MatchesTab t={t} name={name} short={short} onOpen={(id) => setOpen({ kind: 'group', id })} />}
+      {tab === 'playoff' && <PlayoffTab t={t} name={short} onOpen={(id) => setOpen({ kind: 'playoff', id })} />}
       {tab === 'results' && <ResultsTab t={t} name={name} />}
 
-      {open?.kind === 'group' && <GroupMatchDialog t={t} id={open.id} name={name} canEdit={canEdit} onClose={() => setOpen(null)} />}
-      {open?.kind === 'playoff' && <PlayoffMatchDialog t={t} id={open.id} name={name} canEdit={canEdit} onClose={() => setOpen(null)} />}
+      {open?.kind === 'group' && <GroupMatchDialog t={t} id={open.id} name={name} short={short} canEdit={canEdit} onClose={() => setOpen(null)} />}
+      {open?.kind === 'playoff' && <PlayoffMatchDialog t={t} id={open.id} name={name} short={short} canEdit={canEdit} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
 // ── Диалоги матчей ──────────────────────────────────────────
-function GroupMatchDialog({ t, id, name, canEdit, onClose }: { t: Tournament; id: string; name: NameFn; canEdit: boolean; onClose: () => void }) {
+function GroupMatchDialog({ t, id, name, short, canEdit, onClose }: { t: Tournament; id: string; name: NameFn; short: NameFn; canEdit: boolean; onClose: () => void }) {
   const m = t.matches[id];
   if (!m) return null;
   const editable = canEdit && t.status === 'groups';
@@ -104,6 +105,7 @@ function GroupMatchDialog({ t, id, name, canEdit, onClose }: { t: Tournament; id
       p1={m.p1}
       p2={m.p2}
       name={name}
+      short={short}
       sets={m.sets}
       bestOf={t.bestOf}
       editable={editable}
@@ -116,7 +118,7 @@ function GroupMatchDialog({ t, id, name, canEdit, onClose }: { t: Tournament; id
   );
 }
 
-function PlayoffMatchDialog({ t, id, name, canEdit, onClose }: { t: Tournament; id: string; name: NameFn; canEdit: boolean; onClose: () => void }) {
+function PlayoffMatchDialog({ t, id, name, short, canEdit, onClose }: { t: Tournament; id: string; name: NameFn; short: NameFn; canEdit: boolean; onClose: () => void }) {
   const b = resolveBracket(t);
   const m = b && [...b.rounds.flat(), ...(b.third ? [b.third] : [])].find((x) => x.id === id);
   if (!b || !m) return null;
@@ -127,6 +129,7 @@ function PlayoffMatchDialog({ t, id, name, canEdit, onClose }: { t: Tournament; 
       p1={m.p1}
       p2={m.p2}
       name={name}
+      short={short}
       sets={m.sets}
       bestOf={t.bestOf}
       editable={canEdit && t.status === 'playoff'}
@@ -143,7 +146,7 @@ function PlayoffMatchDialog({ t, id, name, canEdit, onClose }: { t: Tournament; 
 }
 
 // ── Вкладки ─────────────────────────────────────────────────
-function GroupsTab({ t, name, onOpen }: { t: Tournament; name: NameFn; onOpen: (id: string) => void }) {
+function GroupsTab({ t, name, short, onOpen }: { t: Tournament; name: NameFn; short: NameFn; onOpen: (id: string) => void }) {
   const st = allStandings(t);
   const groups = activeGroups(t);
   const q = new Set(t.playoffSize >= 2 ? qualifiers(t).map((r) => r.playerId) : []);
@@ -154,11 +157,11 @@ function GroupsTab({ t, name, onOpen }: { t: Tournament; name: NameFn; onOpen: (
         <GroupTable
           key={g}
           group={g}
-          order={t.groups[g] ?? []}
           rows={st[g]}
           matches={matches}
           bestOf={t.bestOf}
           name={name}
+          short={short}
           qualified={new Set([...q].filter((id) => (t.groups[g] ?? []).includes(id)))}
           onOpen={onOpen}
         />
@@ -172,7 +175,7 @@ function GroupsTab({ t, name, onOpen }: { t: Tournament; name: NameFn; onOpen: (
   );
 }
 
-function MatchesTab({ t, name, onOpen }: { t: Tournament; name: NameFn; onOpen: (id: string) => void }) {
+function MatchesTab({ t, name, short, onOpen }: { t: Tournament; name: NameFn; short: NameFn; onOpen: (id: string) => void }) {
   const matches = sortedMatches(t);
   const groups = activeGroups(t);
   const played = matches.filter((m) => matchState(m.sets, t.bestOf).complete).length;
@@ -196,7 +199,7 @@ function MatchesTab({ t, name, onOpen }: { t: Tournament; name: NameFn; onOpen: 
                   <div className="flex justify-end mb-0.5">
                     <StatusPill sets={m.sets} bestOf={t.bestOf} />
                   </div>
-                  <MatchLines p1={m.p1} p2={m.p2} name={name} sets={m.sets} bestOf={t.bestOf} reserveSets />
+                  <MatchLines p1={m.p1} p2={m.p2} name={name} short={short} sets={m.sets} bestOf={t.bestOf} reserveSets />
                 </button>
               ))}
           </div>
@@ -267,7 +270,7 @@ function ResultsTab({ t, name }: { t: Tournament; name: NameFn }) {
                   <td className="text-center px-2 whitespace-nowrap">
                     {r.gamesFor} – {r.gamesAgainst}
                   </td>
-                  <td className="text-center px-2 pr-4 font-bold text-court-700">{done ? pointsForPlace(pl.place) : '—'}</td>
+                  <td className="text-center px-2 pr-4 font-bold text-court-700">{done ? pl.points : '—'}</td>
                 </tr>
               );
             })}

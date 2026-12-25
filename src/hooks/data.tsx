@@ -2,6 +2,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { auth, db, firebaseConfigured } from '../firebase';
+import { joinName, shortFromFull, shortName, splitName } from '../lib/names';
 import { normalizeTournament } from '../lib/normalize';
 import type { Player, Tournament } from '../types';
 
@@ -13,6 +14,8 @@ interface DataState {
   authReady: boolean;
   players: Player[];
   playerNames: Record<string, string>;
+  /** «Варвара Б.» — для узких таблиц и сетки */
+  playerShort: Record<string, string>;
   tournaments: Tournament[];
   loading: boolean;
   error: string | null;
@@ -64,7 +67,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const unP = onSnapshot(
       query(collection(db, 'players'), orderBy('name')),
       (s) => {
-        setPlayers(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Player, 'id'>) })));
+        setPlayers(
+          s.docs
+            .map((d) => normalizePlayer(d.id, d.data()))
+            .sort((a, b) => a.firstName.localeCompare(b.firstName, 'ru') || a.lastName.localeCompare(b.lastName, 'ru')),
+        );
         setLoaded((l) => ({ ...l, p: true }));
       },
       onErr,
@@ -91,6 +98,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       authReady,
       players,
       playerNames: Object.fromEntries(players.map((p) => [p.id, p.name])),
+      playerShort: Object.fromEntries(players.map((p) => [p.id, shortName(p.firstName, p.lastName)])),
       tournaments,
       loading: firebaseConfigured && !(loaded.p && loaded.t) && !error,
       error,
@@ -105,6 +113,29 @@ export function useData() {
   const v = useContext(Ctx);
   if (!v) throw new Error('useData вне DataProvider');
   return v;
+}
+
+/** Старые игроки хранили только name — делим его на имя и фамилию. */
+function normalizePlayer(id: string, raw: Record<string, unknown>): Player {
+  const name = (raw.name as string) ?? '';
+  const split = splitName(name);
+  const firstName = (raw.firstName as string) ?? split.firstName;
+  const lastName = (raw.lastName as string) ?? split.lastName;
+  return {
+    id,
+    name: joinName(firstName, lastName) || name,
+    firstName,
+    lastName,
+    birthYear: (raw.birthYear as number | null) ?? null,
+    createdAt: raw.createdAt as number | undefined,
+  };
+}
+
+/** Короткое имя «Варвара Б.»: из базы, иначе из имени, сохранённого в турнире. */
+export function useShortNameOf(t?: Tournament) {
+  const { playerShort } = useData();
+  return (id: string | null | undefined) =>
+    id ? playerShort[id] ?? (t?.playerNames[id] ? shortFromFull(t.playerNames[id]) : '—') : '—';
 }
 
 /** Имя игрока: текущее из базы, иначе сохранённое в турнире. */

@@ -8,7 +8,8 @@ import type { Player } from '../types';
 export default function Players() {
   const { players, tournaments, isAdmin } = useData();
   const [q, setQ] = useState('');
-  const [name, setName] = useState('');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
   const [year, setYear] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
 
@@ -23,24 +24,32 @@ export default function Players() {
 
       {isAdmin && (
         <form
-          className="card p-4 mb-4 grid gap-3 sm:grid-cols-[2fr_1fr_auto] items-end"
+          className="card p-4 mb-4 grid gap-3 grid-cols-2 sm:grid-cols-[1.5fr_1.5fr_1fr_auto] items-end"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!name.trim()) return;
-            await api.addPlayer(name, year ? Number(year) : null);
-            setName('');
+            if (!first.trim()) return;
+            await api.addPlayer(first, last, year ? Number(year) : null);
+            setFirst('');
+            setLast('');
             setYear('');
           }}
         >
           <label>
-            <span className="label">Имя и фамилия</span>
-            <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Варя К." />
+            <span className="label">Имя</span>
+            <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Варвара" required />
           </label>
           <label>
-            <span className="label">Год рождения</span>
+            <span className="label">Фамилия</span>
+            <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Батракова" />
+          </label>
+          <label>
+            <span className="label">Год рожд.</span>
             <input className="field" type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder="2016" />
           </label>
           <button className="btn btn-primary">Добавить</button>
+          <p className="text-xs text-muted col-span-2 sm:col-span-4 -mt-1">
+            В группах и сетке показывается имя и первая буква фамилии: «Варвара Б.»
+          </p>
         </form>
       )}
 
@@ -72,18 +81,20 @@ export default function Players() {
 }
 
 function EditRow({ p, onDone, played }: { p: Player; onDone: () => void; played: number }) {
-  const [name, setName] = useState(p.name);
+  const [first, setFirst] = useState(p.firstName);
+  const [last, setLast] = useState(p.lastName);
   const [year, setYear] = useState(p.birthYear ? String(p.birthYear) : '');
   return (
     <form
-      className="px-4 py-3 grid gap-2 sm:grid-cols-[2fr_1fr_auto_auto_auto] items-center bg-court-50/60"
+      className="px-4 py-3 grid gap-2 grid-cols-2 sm:grid-cols-[1.5fr_1.5fr_1fr_auto_auto_auto] items-center bg-court-50/60"
       onSubmit={async (e) => {
         e.preventDefault();
-        await api.updatePlayer(p.id, { name, birthYear: year ? Number(year) : null });
+        await api.updatePlayer(p.id, { firstName: first, lastName: last, birthYear: year ? Number(year) : null });
         onDone();
       }}
     >
-      <input className="field" value={name} onChange={(e) => setName(e.target.value)} required />
+      <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Имя" aria-label="Имя" required />
+      <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Фамилия" aria-label="Фамилия" />
       <input className="field" type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder="Год" />
       <button className="btn btn-primary">Сохранить</button>
       <button type="button" className="btn btn-ghost" onClick={onDone}>

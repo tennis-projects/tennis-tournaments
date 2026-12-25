@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router';
 import { formatDate } from '../components/StatusBadge';
 import { useData } from '../hooks/data';
 import { resolveBracket, roundName } from '../lib/playoff';
-import { finalPlacings, playerRecord, pointsForPlace, tournamentPlayerIds } from '../lib/results';
+import { finalPlacings, playerRecord, tournamentPlayerIds } from '../lib/results';
 import { formatSets, matchState } from '../lib/score';
 import { sortedMatches } from '../lib/standings';
 import type { BestOf, SetScore, Tournament } from '../types';
@@ -27,7 +27,7 @@ export default function PlayerPage() {
     losses += rec.losses;
     if (done && pl?.place === 1) titles++;
     if (done && pl && pl.place <= 3) podiums++;
-    return { t, rec, place: pl?.place, done };
+    return { t, rec, place: pl?.place, points: pl?.points ?? 0, done };
   });
 
   return (
@@ -48,7 +48,7 @@ export default function PlayerPage() {
       <h2 className="font-bold mb-3">История</h2>
       {rows.length === 0 && <p className="text-muted text-sm">Ещё не участвовал(а) в турнирах.</p>}
       <div className="space-y-3">
-        {rows.map(({ t, rec, place, done }) => (
+        {rows.map(({ t, rec, place, points, done }) => (
           <details key={t.id} className="card group">
             <summary className="list-none cursor-pointer p-4 flex items-center gap-3">
               <span
@@ -62,7 +62,7 @@ export default function PlayerPage() {
                 <div className="font-semibold truncate">{t.name}</div>
                 <div className="text-xs text-muted">
                   {formatDate(t.date)} · матчи {rec.wins}–{rec.losses} · сеты {rec.setsFor}–{rec.setsAgainst}
-                  {done && place ? ` · +${pointsForPlace(place)} очк.` : ' · идёт'}
+                  {done && place ? ` · +${points} очк.` : ' · идёт'}
                 </div>
               </div>
               <span className="text-muted text-sm group-open:rotate-180 transition">▾</span>

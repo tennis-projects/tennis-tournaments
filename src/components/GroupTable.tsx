@@ -1,26 +1,31 @@
 import { Link } from 'react-router';
 import type { BestOf, GroupMatch } from '../types';
 import type { StandingRow } from '../lib/standings';
-import { formatSets, matchState } from '../lib/score';
+import { matchState } from '../lib/score';
+import SetsText from './SetsText';
 
 interface Props {
   group: string;
-  /** игроки в исходном порядке группы — по нему нумеруются столбцы */
-  order: string[];
   rows: StandingRow[];
   matches: GroupMatch[];
   bestOf: BestOf;
   name: (id: string) => string;
+  short: (id: string) => string;
   qualified: Set<string>;
   onOpen: (matchId: string) => void;
 }
 
 /**
- * Шахматка группы: по строкам игроки (по местам), по столбцам — соперники (по номеру в группе).
- * В клетке счёт по сетам со стороны игрока строки. Справа — матчи, сеты, геймы.
+ * Шахматка группы. Строки и столбцы идут в одном порядке — по текущим местам,
+ * поэтому пустые серые клетки стоят по диагонали, а в клетке «строка × столбец»
+ * счёт матча этих двух игроков со стороны игрока строки.
+ * До 5 игроков таблица ужимается по ширине экрана телефона, больше — листается вбок.
  */
-export default function GroupTable({ group, order, rows, matches, bestOf, name, qualified, onOpen }: Props) {
-  const num = new Map(order.map((id, i) => [id, i + 1]));
+export default function GroupTable({ group, rows, matches, bestOf, name, short, qualified, onOpen }: Props) {
+  const order = rows.map((r) => r.playerId);
+  const n = order.length;
+  const fits = n <= 5;
+
   const cell = (row: string, col: string) => {
     if (row === col) return <td key={col} className="bg-paper border-l border-line" />;
     const m = matches.find((x) => (x.p1 === row && x.p2 === col) || (x.p1 === col && x.p2 === row));
@@ -32,20 +37,35 @@ export default function GroupTable({ group, order, rows, matches, bestOf, name, 
       <td key={col} className="border-l border-line p-0">
         <button
           onClick={() => onOpen(m.id)}
-          className={`w-full h-full min-h-10 px-2 py-2 text-center whitespace-nowrap hover:bg-court-50 transition text-[13px] ${
-            !st.started ? 'text-line' : !st.complete ? 'text-clay-600' : won ? 'font-semibold text-ink' : 'text-muted'
+          className={`w-full min-h-11 px-0.5 sm:px-2 py-1.5 text-center hover:bg-court-50 transition text-[11px] sm:text-[13px] tabular-nums ${
+            !st.started ? 'text-line' : !st.complete ? 'text-clay-600' : won ? 'font-bold text-ink' : 'text-muted'
           }`}
           title={`${name(row)} — ${name(col)}`}
         >
-          {st.started ? formatSets(m.sets, flip) + (st.complete ? '' : ' …') : '—'}
+          {st.started ? (
+            <>
+              <SetsText sets={m.sets} flip={flip} stackOnMobile />
+              {!st.complete && <span className="block text-[10px]">идёт</span>}
+            </>
+          ) : (
+            '—'
+          )}
         </button>
       </td>
     );
   };
 
+  // ширины колонок при ужатой таблице (в %): имя, каждый соперник, каждая из 3 колонок статистики
+  const nameW = 31;
+  const statW = [9, 9, 12]; // матчи, сеты, геймы (в геймах бывает «39–27»)
+  const resW = (100 - nameW - statW.reduce((a, b) => a + b, 0)) / Math.max(n, 1);
+
+  const th = 'font-semibold px-0.5 sm:px-2 py-2';
+  const tdStat = 'text-center px-0 sm:px-2 whitespace-nowrap text-[11px] sm:text-sm';
+
   return (
-    <div className="card overflow-hidden">
-      <div className="px-4 py-2.5 bg-court-50 flex items-center justify-between">
+    <div className="card overflow-hidden -mx-2 sm:mx-0">
+      <div className="px-3 sm:px-4 py-2.5 bg-court-50 flex items-center justify-between">
         <h3 className="font-display font-bold text-court-700">Группа {group}</h3>
         {qualified.size > 0 && (
           <span className="text-[11px] text-muted flex items-center gap-1">
@@ -53,49 +73,72 @@ export default function GroupTable({ group, order, rows, matches, bestOf, name, 
           </span>
         )}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm tabular-nums border-collapse">
+      <div className={fits ? '' : 'overflow-x-auto'}>
+        <table className={`w-full tabular-nums border-collapse ${fits ? 'table-fixed' : ''}`}>
+          {fits && (
+            <colgroup>
+              <col style={{ width: `${nameW}%` }} />
+              {order.map((id) => (
+                <col key={id} style={{ width: `${resW}%` }} />
+              ))}
+              {statW.map((w, i) => (
+                <col key={i} style={{ width: `${w}%` }} />
+              ))}
+            </colgroup>
+          )}
           <thead>
-            <tr className="text-[11px] uppercase tracking-wide text-muted">
-              <th className="text-left font-semibold pl-4 pr-2 py-2 w-8 sticky left-0 bg-white">№</th>
-              <th className="text-left font-semibold py-2 pr-3 sticky left-10 bg-white">Игрок</th>
+            <tr className="text-[10px] sm:text-[11px] uppercase tracking-wide text-muted">
+              <th className={`${th} text-left pl-1.5 sm:pl-4`}>Игрок</th>
               {order.map((id, i) => (
-                <th key={id} className="font-semibold px-2 border-l border-line min-w-16" title={name(id)}>
+                <th key={id} className={`${th} border-l border-line ${fits ? '' : 'min-w-14'}`} title={name(id)}>
                   {i + 1}
                 </th>
               ))}
-              <th className="font-semibold px-2 border-l border-line" title="Победы – поражения">Матчи</th>
-              <th className="font-semibold px-2" title="Выиграно – проиграно сетов">Сеты</th>
-              <th className="font-semibold px-2 pr-4" title="Выиграно – проиграно геймов">Геймы</th>
+              <th className={`${th} border-l border-line`} title="Матчи: победы – поражения">
+                <span className="sm:hidden">М</span>
+                <span className="hidden sm:inline">Матчи</span>
+              </th>
+              <th className={th} title="Сеты: выиграно – проиграно">
+                <span className="sm:hidden">С</span>
+                <span className="hidden sm:inline">Сеты</span>
+              </th>
+              <th className={`${th} pr-0.5 sm:pr-4`} title="Геймы: выиграно – проиграно">
+                <span className="sm:hidden">Г</span>
+                <span className="hidden sm:inline">Геймы</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.playerId} className="border-t border-line">
-                <td className="pl-4 pr-2 py-1.5 sticky left-0 bg-white">
-                  <span
-                    className={`inline-grid place-items-center w-6 h-6 rounded-full text-xs font-bold ${
-                      qualified.has(r.playerId) ? 'bg-ball text-court-900' : 'text-muted'
-                    }`}
-                  >
-                    {r.place}
-                  </span>
-                </td>
-                <td className="py-1.5 pr-3 font-semibold whitespace-nowrap sticky left-10 bg-white">
-                  <span className="text-muted font-normal text-xs mr-1.5">{num.get(r.playerId)}</span>
-                  <Link to={`/players/${r.playerId}`} className="hover:underline">
-                    {name(r.playerId)}
-                  </Link>
+                <td className={`pl-1.5 sm:pl-4 pr-0.5 py-1.5 ${fits ? '' : 'sticky left-0 bg-white z-10 min-w-28'}`}>
+                  <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                    <span
+                      className={`inline-grid place-items-center shrink-0 w-4 h-4 sm:w-6 sm:h-6 rounded-full text-[10px] sm:text-xs font-bold ${
+                        qualified.has(r.playerId) ? 'bg-ball text-court-900' : 'text-muted'
+                      }`}
+                    >
+                      {r.place}
+                    </span>
+                    <Link
+                      to={`/players/${r.playerId}`}
+                      className="font-semibold text-[12px] sm:text-sm leading-tight break-words min-w-0 hover:underline sm:truncate"
+                      title={name(r.playerId)}
+                    >
+                      <span className="sm:hidden">{short(r.playerId)}</span>
+                      <span className="hidden sm:inline">{name(r.playerId)}</span>
+                    </Link>
+                  </div>
                 </td>
                 {order.map((col) => cell(r.playerId, col))}
-                <td className="text-center px-2 border-l border-line font-bold whitespace-nowrap">
-                  {r.wins} – {r.losses}
+                <td className={`${tdStat} border-l border-line font-bold`}>
+                  {r.wins}–{r.losses}
                 </td>
-                <td className="text-center px-2 whitespace-nowrap">
-                  {r.setsFor} – {r.setsAgainst}
+                <td className={tdStat}>
+                  {r.setsFor}–{r.setsAgainst}
                 </td>
-                <td className="text-center px-2 pr-4 whitespace-nowrap">
-                  {r.gamesFor} – {r.gamesAgainst}
+                <td className={`${tdStat} pr-0.5 sm:pr-4`}>
+                  {r.gamesFor}–{r.gamesAgainst}
                 </td>
               </tr>
             ))}

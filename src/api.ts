@@ -1,5 +1,6 @@
 import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
+import { joinName } from './lib/names';
 import { downstreamMatches, resolveBracket } from './lib/playoff';
 import { buildGroupMatches } from './lib/standings';
 import type { BestOf, GroupKey, SetScore, StoredPlayoff, Tournament, TournamentStatus } from './types';
@@ -8,13 +9,25 @@ const playersCol = collection(db, 'players');
 const tournamentsCol = collection(db, 'tournaments');
 
 // ── Игроки ────────────────────────────────────────────────
-export async function addPlayer(name: string, birthYear: number | null) {
-  const ref = await addDoc(playersCol, { name: name.trim(), birthYear, createdAt: Date.now() });
+/** name = «Имя Фамилия» тоже сохраняется: по нему сортирует база и его проверяют правила доступа. */
+export async function addPlayer(firstName: string, lastName: string, birthYear: number | null) {
+  const ref = await addDoc(playersCol, {
+    name: joinName(firstName, lastName),
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    birthYear,
+    createdAt: Date.now(),
+  });
   return ref.id;
 }
 
-export function updatePlayer(id: string, data: { name: string; birthYear: number | null }) {
-  return updateDoc(doc(db, 'players', id), { name: data.name.trim(), birthYear: data.birthYear });
+export function updatePlayer(id: string, data: { firstName: string; lastName: string; birthYear: number | null }) {
+  return updateDoc(doc(db, 'players', id), {
+    name: joinName(data.firstName, data.lastName),
+    firstName: data.firstName.trim(),
+    lastName: data.lastName.trim(),
+    birthYear: data.birthYear,
+  });
 }
 
 export function deletePlayer(id: string) {

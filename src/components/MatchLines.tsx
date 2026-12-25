@@ -7,6 +7,8 @@ interface Props {
   bye1?: boolean;
   bye2?: boolean;
   name: (id: string | null) => string;
+  /** короткое имя для телефона («Варвара Б.»); если не задано — везде name */
+  short?: (id: string | null) => string;
   sets: SetScore[];
   bestOf: BestOf;
   /** показывать пустые клетки под несыгранные сеты */
@@ -19,7 +21,7 @@ interface Props {
  *   ● Варя     6  6
  *     Миша     3  4
  */
-export default function MatchLines({ p1, p2, bye1, bye2, name, sets, bestOf, reserveSets, compact }: Props) {
+export default function MatchLines({ p1, p2, bye1, bye2, name, short, sets, bestOf, reserveSets, compact }: Props) {
   const st = matchState(sets, bestOf);
   const cols = reserveSets ? Math.max(sets.length, bestOf) : sets.length;
 
@@ -34,21 +36,33 @@ export default function MatchLines({ p1, p2, bye1, bye2, name, sets, bestOf, res
           {won && <span className="block w-2 h-2 rounded-full bg-ball border border-court-700" />}
         </span>
         <span className={`flex-1 min-w-0 truncate ${won ? 'font-bold text-court-900' : lost ? 'text-muted' : ''}`}>
-          {id ? name(id) : bye ? <span className="text-muted tracking-wider text-xs">BYE</span> : <span className="text-muted">—</span>}
+          {id ? (
+            short ? (
+              <>
+                <span className="sm:hidden">{short(id)}</span>
+                <span className="hidden sm:inline">{name(id)}</span>
+              </>
+            ) : (
+              name(id)
+            )
+          ) : bye ? <span className="text-muted tracking-wider text-xs">BYE</span> : <span className="text-muted">—</span>}
         </span>
         {Array.from({ length: cols }, (_, i) => {
           const s = sets[i];
           const v = s ? (side === 1 ? s.a : s.b) : null;
           const other = s ? (side === 1 ? s.b : s.a) : null;
           const setWon = v != null && other != null && v > other;
+          // очки тай-брейка пишем мелко у проигравшего сет: 7 / 6⁽⁵⁾
+          const tb = s?.tb && !setWon ? Math.min(s.tb.a, s.tb.b) : null;
           return (
             <span
               key={i}
-              className={`w-5 text-center tabular-nums ${compact ? 'text-xs' : 'text-sm'} ${
+              className={`min-w-5 text-center tabular-nums ${compact ? 'text-xs' : 'text-sm'} ${
                 v == null ? 'text-line' : setWon ? 'font-bold text-ink' : 'text-muted'
               }`}
             >
               {v ?? '·'}
+              {tb != null && <sup className="text-[9px] font-normal ml-px">{tb}</sup>}
             </span>
           );
         })}

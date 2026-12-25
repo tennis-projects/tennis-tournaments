@@ -41,6 +41,12 @@ export function validateSets(sets: SetScore[], bestOf: BestOf): string | null {
     const { a: x, b: y } = sets[i];
     if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v <= 99)) return `Сет ${i + 1}: только целые числа 0–99`;
     if (x === y) return `Сет ${i + 1}: в сете не бывает ничьей`;
+    const tb = sets[i].tb;
+    if (tb) {
+      if (![tb.a, tb.b].every((v) => Number.isInteger(v) && v >= 0 && v <= 99)) return `Сет ${i + 1}: тай-брейк — только целые числа 0–99`;
+      if (tb.a === tb.b) return `Сет ${i + 1}: в тай-брейке не бывает ничьей`;
+      if ((tb.a > tb.b) !== (x > y)) return `Сет ${i + 1}: тай-брейк должен выиграть тот, кто выиграл сет`;
+    }
     if (a === need || b === need) return `Матч уже закончился после сета ${i}, сет ${i + 1} лишний`;
     if (x > y) a++;
     else b++;
@@ -48,9 +54,20 @@ export function validateSets(sets: SetScore[], bestOf: BestOf): string | null {
   return null;
 }
 
-/** «6:3 4:6 7:5». flip — показать со стороны второго игрока. */
+/** Очки проигравшего тай-брейк — их по традиции пишут в скобках: 7:6(5). */
+export function tiebreakLoserPoints(set: SetScore): number | null {
+  if (!set.tb) return null;
+  return Math.min(set.tb.a, set.tb.b);
+}
+
+/** «6:3 4:6 7:6(5)». flip — показать со стороны второго игрока. */
 export function formatSets(sets: SetScore[], flip = false): string {
-  return sets.map((s) => (flip ? `${s.b}:${s.a}` : `${s.a}:${s.b}`)).join(' ');
+  return sets
+    .map((s) => {
+      const tb = tiebreakLoserPoints(s);
+      return (flip ? `${s.b}:${s.a}` : `${s.a}:${s.b}`) + (tb != null ? `(${tb})` : '');
+    })
+    .join(' ');
 }
 
 export const BEST_OF_LABEL: Record<BestOf, string> = {

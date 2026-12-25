@@ -3,7 +3,10 @@ export const GROUP_KEYS: GroupKey[] = ['A', 'B', 'C', 'D'];
 
 export interface Player {
   id: string;
+  /** полное имя «Имя Фамилия» — хранится для совместимости и сортировки */
   name: string;
+  firstName: string;
+  lastName: string;
   birthYear?: number | null;
   createdAt?: number;
 }
@@ -12,6 +15,8 @@ export interface Player {
 export interface SetScore {
   a: number;
   b: number;
+  /** очки тай-брейка этого сета, если он был */
+  tb?: { a: number; b: number };
 }
 
 /** 1 = матч из одного сета, 3 = до двух побед в сетах (максимум 3 сета). */

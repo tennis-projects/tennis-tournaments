@@ -3,7 +3,8 @@ import type { GroupKey, Tournament } from '../types';
 import { normalizeTournament } from './normalize';
 import { bracketDone, downstreamMatches, meetingRound, resolveBracket, seedBracket, seedOrder } from './playoff';
 import { finalPlacings, playerRecord, seasonRating } from './results';
-import { matchState, validateSets } from './score';
+import { formatSets, matchState, validateSets } from './score';
+import { shortFromFull, shortName, splitName } from './names';
 import { allStandings, buildGroupMatches } from './standings';
 
 function mk(groups: Partial<Record<GroupKey, string[]>>, extra: Partial<Tournament> = {}): Tournament {
@@ -100,7 +101,7 @@ describe('сетка', () => {
     t.status = 'finished';
     expect(finalPlacings(t).map((x) => x.playerId)).toEqual(['Миша', 'Весна', 'Ульяна', 'Варя', 'Крис', 'Марина', 'Ярослав', 'Петр']);
     expect(playerRecord(t, 'Миша')).toMatchObject({ wins: 5, losses: 0, gamesFor: 20, gamesAgainst: 1 });
-    expect(seasonRating([t], '2026', {})[0]).toMatchObject({ playerId: 'Миша', points: 100, titles: 1 });
+    expect(seasonRating([t], '2026', {})[0]).toMatchObject({ playerId: 'Миша', points: 100, titles: 1, silvers: 0, winPct: 100 });
   });
 
   it('3 группы, 4 места → победители + лучший второй, одногруппники разведены', () => {
@@ -170,5 +171,70 @@ describe('старые данные', () => {
     const b = resolveBracket(t)!;
     expect([b.final.p1, b.final.p2]).toEqual(['a', 'c']);
     expect([b.third!.p1, b.third!.p2]).toEqual(['d', 'b']);
+  });
+});
+
+describe('тай-брейк', () => {
+  it('проверка и запись 7:6(5)', () => {
+    expect(validateSets([{ a: 7, b: 6, tb: { a: 7, b: 5 } }], 3)).toBeNull();
+    expect(validateSets([{ a: 7, b: 6, tb: { a: 5, b: 7 } }], 3)).toMatch(/тот, кто выиграл сет/);
+    expect(validateSets([{ a: 7, b: 6, tb: { a: 6, b: 6 } }], 3)).toMatch(/ничьей/);
+    expect(formatSets([{ a: 6, b: 3 }, { a: 7, b: 6, tb: { a: 7, b: 5 } }])).toBe('6:3 7:6(5)');
+    expect(formatSets([{ a: 5, b: 4, tb: { a: 7, b: 3 } }], true)).toBe('4:5(3)');
+  });
+});
+
+describe('очки рейтинга', () => {
+  it('100/70/50/40, 20 за победу в группе или выход в плей-офф, 5 за участие', () => {
+    const t = mk({ A: ['a1', 'a2', 'a3', 'a4'], B: ['b1', 'b2', 'b3', 'b4'] });
+    // в каждой группе: 1 > 2 > 3 > 4, но 4-й обыгрывает 3-го в группе B
+    for (const m of Object.values(t.matches)) m.sets = [{ a: 4, b: 1 }];
+    const b34 = Object.values(t.matches).find((m) => m.p1 === 'b3' && m.p2 === 'b4')!;
+    b34.sets = [{ a: 1, b: 4 }];
+    t.playoff = seedBracket(t)!;
+    play(t, 'r1m0', [[4, 0]]);
+    play(t, 'r1m1', [[4, 0]]);
+    play(t, 'r2m0', [[4, 0]]);
+    play(t, 'third', [[4, 0]]);
+    t.status = 'finished';
+    const pts = Object.fromEntries(finalPlacings(t).map((p) => [p.playerId, p.points]));
+    const top = finalPlacings(t).slice(0, 4).map((p) => p.points);
+    expect(top).toEqual([100, 70, 50, 40]);
+    expect(pts.a3).toBe(20); // выиграл у a4
+    expect(pts.b3).toBe(5); // проиграл все матчи группы
+    expect(pts.a4).toBe(5); // ни одной победы
+    expect(pts.b4).toBe(20); // обыграл b3
+  });
+
+  it('без матча за 3 место оба полуфиналиста получают 50', () => {
+    const t = excelTournament();
+    t.thirdPlace = false;
+    t.playoff = seedBracket(t)!;
+    play(t, 'r1m0', [[4, 0]]);
+    play(t, 'r1m1', [[4, 1]]);
+    play(t, 'r2m0', [[4, 0]]);
+    expect(finalPlacings(t).slice(0, 4).map((p) => p.points)).toEqual([100, 70, 50, 50]);
+  });
+
+  it('серебро и процент побед в рейтинге', () => {
+    const t = excelTournament();
+    t.playoff = seedBracket(t)!;
+    play(t, 'r1m0', [[4, 0]]);
+    play(t, 'r1m1', [[4, 1]]);
+    play(t, 'r2m0', [[4, 0]]);
+    play(t, 'third', [[4, 0]]);
+    t.status = 'finished';
+    const r = seasonRating([t], '2026', {});
+    const vesna = r.find((x) => x.playerId === 'Весна')!;
+    expect(vesna).toMatchObject({ silvers: 1, wins: 3, losses: 2, winPct: 60 });
+  });
+});
+
+describe('имена', () => {
+  it('имя и первая буква фамилии', () => {
+    expect(splitName('Варвара Батракова')).toEqual({ firstName: 'Варвара', lastName: 'Батракова' });
+    expect(shortName('Варвара', 'Батракова')).toBe('Варвара Б.');
+    expect(shortFromFull('Петр')).toBe('Петр');
+    expect(shortFromFull('  Кристиан   Хргиан ')).toBe('Кристиан Х.');
   });
 });
