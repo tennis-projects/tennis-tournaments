@@ -3,6 +3,7 @@ import type { BestOf, GroupMatch } from '../types';
 import type { StandingRow } from '../lib/standings';
 import { matchState } from '../lib/score';
 import SetsText from './SetsText';
+import { usePaths } from '../hooks/data';
 
 interface Props {
   group: string;
@@ -22,6 +23,7 @@ interface Props {
  * До 5 игроков таблица ужимается по ширине экрана телефона, больше — листается вбок.
  */
 export default function GroupTable({ group, rows, matches, bestOf, name, short, qualified, onOpen }: Props) {
+  const paths = usePaths();
   const order = rows.map((r) => r.playerId);
   const n = order.length;
   const fits = n <= 5;
@@ -121,7 +123,7 @@ export default function GroupTable({ group, rows, matches, bestOf, name, short, 
                       {r.place}
                     </span>
                     <Link
-                      to={`/players/${r.playerId}`}
+                      to={paths.player(r.playerId)}
                       className="font-semibold text-[12px] sm:text-sm leading-tight break-words min-w-0 hover:underline sm:truncate"
                       title={name(r.playerId)}
                     >

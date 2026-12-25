@@ -181,7 +181,7 @@ src/
 ### Данные в Firestore
 ```
 admins/{uid}            пустой документ = права тренера
-players/{id}            { name, birthYear, createdAt }
+players/{id}            { name, firstName, lastName, birthYear, createdAt }
 tournaments/{id}        { name, date, season, status, groups, matches, playoff, playerNames, createdAt }
 ```
 `playerNames` хранит имена на момент турнира, поэтому история не ломается, если игрока переименовали или удалили.

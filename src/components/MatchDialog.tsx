@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { BestOf, SetScore } from '../types';
 import { BEST_OF_LABEL, matchState, validateSets } from '../lib/score';
+import { usePaths } from '../hooks/data';
 
 interface Props {
   title: string;
@@ -41,6 +42,7 @@ const toDraft = (sets: SetScore[], n: number): Draft =>
 export default function MatchDialog(props: Props) {
   const { title, subtitle, p1, p2, name, sets, bestOf, editable, lockedReason, onSave, confirmText, onClose } = props;
   const short = props.short ?? name;
+  const paths = usePaths();
   const [draft, setDraft] = useState<Draft>(() => toDraft(sets, bestOf));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -134,7 +136,7 @@ export default function MatchDialog(props: Props) {
           <div className="text-center min-w-0">
             <Avatar id={p1} />
             <div className={`${sideCls(1)} mt-2 truncate`}>
-              {p1 ? <Link to={`/players/${p1}`} className="hover:underline">{name(p1)}</Link> : '—'}
+              {p1 ? <Link to={paths.player(p1)} className="hover:underline">{name(p1)}</Link> : '—'}
             </div>
           </div>
           <div className="font-display font-bold text-4xl sm:text-5xl tabular-nums whitespace-nowrap">
@@ -145,7 +147,7 @@ export default function MatchDialog(props: Props) {
           <div className="text-center min-w-0">
             <Avatar id={p2} />
             <div className={`${sideCls(2)} mt-2 truncate`}>
-              {p2 ? <Link to={`/players/${p2}`} className="hover:underline">{name(p2)}</Link> : '—'}
+              {p2 ? <Link to={paths.player(p2)} className="hover:underline">{name(p2)}</Link> : '—'}
             </div>
           </div>
         </div>

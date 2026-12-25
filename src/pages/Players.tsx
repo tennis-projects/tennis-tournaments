@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import * as api from '../api';
-import { useData } from '../hooks/data';
+import { useData, usePaths } from '../hooks/data';
 import { tournamentPlayerIds } from '../lib/results';
 import type { Player } from '../types';
 
 export default function Players() {
-  const { players, tournaments, isAdmin } = useData();
+  const { players, tournaments, isAdmin, playerSlug } = useData();
+  const paths = usePaths();
   const [q, setQ] = useState('');
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -28,7 +29,7 @@ export default function Players() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!first.trim()) return;
-            await api.addPlayer(first, last, year ? Number(year) : null);
+            await api.addPlayer(first, last, year ? Number(year) : null, Object.values(playerSlug));
             setFirst('');
             setLast('');
             setYear('');
@@ -58,10 +59,10 @@ export default function Players() {
       <div className="card divide-y divide-line">
         {list.map((p) =>
           editId === p.id ? (
-            <EditRow key={p.id} p={p} onDone={() => setEditId(null)} played={count.get(p.id) ?? 0} />
+            <EditRow key={p.id} p={p} slug={playerSlug[p.id]} onDone={() => setEditId(null)} played={count.get(p.id) ?? 0} />
           ) : (
             <div key={p.id} className="flex items-center gap-3 px-4 py-3">
-              <Link to={`/players/${p.id}`} className="flex-1 min-w-0 hover:underline">
+              <Link to={paths.player(p.id)} className="flex-1 min-w-0 hover:underline">
                 <span className="font-semibold">{p.name}</span>
                 {p.birthYear ? <span className="text-muted text-sm"> · {p.birthYear}</span> : null}
               </Link>
@@ -80,7 +81,7 @@ export default function Players() {
   );
 }
 
-function EditRow({ p, onDone, played }: { p: Player; onDone: () => void; played: number }) {
+function EditRow({ p, slug, onDone, played }: { p: Player; slug?: string; onDone: () => void; played: number }) {
   const [first, setFirst] = useState(p.firstName);
   const [last, setLast] = useState(p.lastName);
   const [year, setYear] = useState(p.birthYear ? String(p.birthYear) : '');
@@ -89,7 +90,7 @@ function EditRow({ p, onDone, played }: { p: Player; onDone: () => void; played:
       className="px-4 py-3 grid gap-2 grid-cols-2 sm:grid-cols-[1.5fr_1.5fr_1fr_auto_auto_auto] items-center bg-court-50/60"
       onSubmit={async (e) => {
         e.preventDefault();
-        await api.updatePlayer(p.id, { firstName: first, lastName: last, birthYear: year ? Number(year) : null });
+        await api.updatePlayer(p.id, { firstName: first, lastName: last, birthYear: year ? Number(year) : null, currentSlug: slug });
         onDone();
       }}
     >

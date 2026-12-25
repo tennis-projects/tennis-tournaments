@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { formatDate } from '../components/StatusBadge';
-import { useData } from '../hooks/data';
+import { useData, usePaths } from '../hooks/data';
 import { resolveBracket, roundName } from '../lib/playoff';
 import { finalPlacings, playerRecord, tournamentPlayerIds } from '../lib/results';
 import { formatSets, matchState } from '../lib/score';
@@ -8,8 +8,11 @@ import { sortedMatches } from '../lib/standings';
 import type { BestOf, SetScore, Tournament } from '../types';
 
 export default function PlayerPage() {
-  const { id = '' } = useParams();
-  const { players, tournaments, playerNames } = useData();
+  const { id: param = '' } = useParams();
+  const { players, tournaments, playerNames, playerBySlug } = useData();
+  const paths = usePaths();
+  // адрес может быть коротким (varvara-batrakova) или старым (код из базы)
+  const id = playerBySlug[param] ?? param;
   const player = players.find((p) => p.id === id);
   const mine = tournaments.filter((t) => tournamentPlayerIds(t).includes(id));
   const displayName = player?.name ?? mine[0]?.playerNames[id] ?? 'Игрок';
@@ -91,7 +94,7 @@ export default function PlayerPage() {
                     />
                   ));
               })()}
-              <Link to={`/t/${t.id}`} className="inline-block mt-2 text-court-600 hover:underline">
+              <Link to={paths.tournament(t.id)} className="inline-block mt-2 text-court-600 hover:underline">
                 Открыть турнир →
               </Link>
             </div>

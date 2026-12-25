@@ -238,3 +238,21 @@ describe('имена', () => {
     expect(shortFromFull('  Кристиан   Хргиан ')).toBe('Кристиан Х.');
   });
 });
+
+import { assignSlugs, freeSlug, playerBaseSlug, slugify, tournamentBaseSlug } from './slug';
+describe('короткие адреса', () => {
+  it('из названия и даты', () => {
+    expect(tournamentBaseSlug('Детский Будва', '2026-10-24')).toBe('detskiy-budva-2026-10-24');
+    expect(playerBaseSlug('Варвара Батракова')).toBe('varvara-batrakova');
+    expect(slugify('Ёлка «Щука» Đorđe Šćepanović!')).toBe('elka-schuka-djordje-scepanovic');
+  });
+  it('совпадения получают -2, сохранённые адреса не меняются', () => {
+    const m = assignSlugs([
+      { id: 'b', base: 'x', createdAt: 2 },
+      { id: 'a', base: 'x', createdAt: 1 },
+      { id: 'c', base: 'y', slug: 'x-old', createdAt: 3 },
+    ]);
+    expect(m).toEqual({ a: 'x', b: 'x-2', c: 'x-old' });
+    expect(freeSlug('x', ['x', 'x-2'])).toBe('x-3');
+  });
+});

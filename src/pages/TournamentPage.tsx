@@ -8,7 +8,7 @@ import MatchDialog from '../components/MatchDialog';
 import MatchLines, { StatusPill } from '../components/MatchLines';
 import PlayoffSizeSelect from '../components/PlayoffSizeSelect';
 import StatusBadge, { formatDate } from '../components/StatusBadge';
-import { useData, useNameOf, useShortNameOf } from '../hooks/data';
+import { useData, useNameOf, usePaths, useShortNameOf } from '../hooks/data';
 import { bracketDone, qualifiers, resolveBracket, roundName, seedBracket } from '../lib/playoff';
 import { finalPlacings, playerRecord, tournamentPlayerIds } from '../lib/results';
 import { BEST_OF_LABEL, matchState } from '../lib/score';
@@ -20,9 +20,11 @@ type Open = { kind: 'group' | 'playoff'; id: string } | null;
 type NameFn = (id: string | null | undefined) => string;
 
 export default function TournamentPage() {
-  const { id } = useParams();
-  const { tournaments } = useData();
-  const t = tournaments.find((x) => x.id === id);
+  const { id = '' } = useParams();
+  const { tournaments, tournamentBySlug } = useData();
+  // адрес может быть коротким (detskiy-budva-2026-10-24) или старым (код из базы)
+  const realId = tournamentBySlug[id] ?? id;
+  const t = tournaments.find((x) => x.id === realId);
   if (!t) {
     return (
       <div className="card p-8 text-center">
@@ -232,6 +234,7 @@ function PlayoffTab({ t, name, onOpen }: { t: Tournament; name: NameFn; onOpen: 
 }
 
 function ResultsTab({ t, name }: { t: Tournament; name: NameFn }) {
+  const paths = usePaths();
   const placings = finalPlacings(t);
   const done = t.status === 'finished';
   const medal = ['🥇', '🥈', '🥉'];
@@ -257,7 +260,7 @@ function ResultsTab({ t, name }: { t: Tournament; name: NameFn }) {
                 <tr key={pl.playerId} className="border-t border-line">
                   <td className="pl-4 py-2.5 font-bold">{done && pl.place <= 3 ? medal[pl.place - 1] : pl.place}</td>
                   <td className="py-2.5 font-semibold whitespace-nowrap">
-                    <Link to={`/players/${pl.playerId}`} className="hover:underline">
+                    <Link to={paths.player(pl.playerId)} className="hover:underline">
                       {name(pl.playerId)}
                     </Link>
                   </td>
@@ -386,6 +389,7 @@ function AdminPanel({ t }: { t: Tournament }) {
 }
 
 function EditInfo({ t, onDone }: { t: Tournament; onDone: () => void }) {
+  const { tournamentSlug } = useData();
   const [name, setName] = useState(t.name);
   const [date, setDate] = useState(t.date);
   const [season, setSeason] = useState(t.season);
@@ -404,6 +408,8 @@ function EditInfo({ t, onDone }: { t: Tournament; onDone: () => void }) {
         e.preventDefault();
         setBusy(true);
         await api.updateTournamentInfo(t.id, {
+          // адрес остаётся прежним, даже если поменять название или дату
+          slug: tournamentSlug[t.id],
           name: name.trim(),
           date,
           season: season.trim(),

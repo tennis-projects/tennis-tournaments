@@ -9,6 +9,8 @@ export interface Player {
   lastName: string;
   birthYear?: number | null;
   createdAt?: number;
+  /** короткий адрес страницы игрока */
+  slug?: string;
 }
 
 /** Счёт одного сета: a — геймы первого игрока, b — второго. */
@@ -63,6 +65,8 @@ export interface Tournament {
   /** Имена на момент турнира — чтобы история не ломалась при переименовании игрока */
   playerNames: Record<string, string>;
   createdAt: number;
+  /** короткий адрес: /t/detskiy-budva-2026-10-24 */
+  slug?: string;
   /** служебное: плей-офф сохранён в старом формате (до сеток) и при записи будет переписан целиком */
   legacyPlayoff?: boolean;
 }

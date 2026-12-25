@@ -18,7 +18,7 @@ function today() {
 }
 
 export default function NewTournament() {
-  const { players, tournaments } = useData();
+  const { players, tournaments, tournamentSlug, playerSlug } = useData();
   const navigate = useNavigate();
   const lastSeason = tournaments[0]?.season;
 
@@ -58,7 +58,7 @@ export default function NewTournament() {
       if (!chosen.has(existing.id)) add(g, existing.id);
     } else {
       const { firstName, lastName } = splitName(n);
-      const id = await api.addPlayer(firstName, lastName, null);
+      const id = await api.addPlayer(firstName, lastName, null, Object.values(playerSlug));
       add(g, id);
     }
     setNewNames((s) => ({ ...s, [g]: '' }));
@@ -93,7 +93,7 @@ export default function NewTournament() {
       const g: Partial<Record<GroupKey, string[]>> = {};
       for (const k of active) g[k] = groups[k];
       const playerNames = Object.fromEntries([...chosen].map((id) => [id, nameOf(id)]));
-      const id = await api.createTournament({
+      const slug = await api.createTournament({
         name: name || `Турнир ${date}`,
         date,
         season,
@@ -102,8 +102,9 @@ export default function NewTournament() {
         thirdPlace: thirdPlace && playoffSize >= 4,
         groups: g,
         playerNames,
+        takenSlugs: Object.values(tournamentSlug),
       });
-      navigate(`/t/${id}`);
+      navigate(`/t/${slug}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setBusy(false);

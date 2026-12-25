@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { auth, db, firebaseConfigured } from '../firebase';
 import { joinName, shortFromFull, shortName, splitName } from '../lib/names';
 import { normalizeTournament } from '../lib/normalize';
+import { assignSlugs, playerBaseSlug, tournamentBaseSlug } from '../lib/slug';
 import type { Player, Tournament } from '../types';
 
 interface DataState {
@@ -16,6 +17,11 @@ interface DataState {
   playerNames: Record<string, string>;
   /** «Варвара Б.» — для узких таблиц и сетки */
   playerShort: Record<string, string>;
+  /** id → короткий адрес и обратно */
+  tournamentSlug: Record<string, string>;
+  playerSlug: Record<string, string>;
+  tournamentBySlug: Record<string, string>;
+  playerBySlug: Record<string, string>;
   tournaments: Tournament[];
   loading: boolean;
   error: string | null;
@@ -90,8 +96,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo<DataState>(
-    () => ({
+  const value = useMemo<DataState>(() => {
+    const tournamentSlug = assignSlugs(
+      tournaments.map((t) => ({ id: t.id, slug: t.slug, base: tournamentBaseSlug(t.name, t.date), createdAt: t.createdAt })),
+    );
+    const playerSlug = assignSlugs(players.map((p) => ({ id: p.id, slug: p.slug, base: playerBaseSlug(p.name), createdAt: p.createdAt })));
+    const flip = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, k]));
+    return {
       user,
       isAdmin,
       role,
@@ -99,12 +110,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       players,
       playerNames: Object.fromEntries(players.map((p) => [p.id, p.name])),
       playerShort: Object.fromEntries(players.map((p) => [p.id, shortName(p.firstName, p.lastName)])),
+      tournamentSlug,
+      playerSlug,
+      tournamentBySlug: flip(tournamentSlug),
+      playerBySlug: flip(playerSlug),
       tournaments,
       loading: firebaseConfigured && !(loaded.p && loaded.t) && !error,
       error,
-    }),
-    [user, isAdmin, role, authReady, players, tournaments, loaded, error],
-  );
+    };
+  }, [user, isAdmin, role, authReady, players, tournaments, loaded, error]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -128,6 +142,7 @@ function normalizePlayer(id: string, raw: Record<string, unknown>): Player {
     lastName,
     birthYear: (raw.birthYear as number | null) ?? null,
     createdAt: raw.createdAt as number | undefined,
+    slug: (raw.slug as string) || undefined,
   };
 }
 
@@ -142,4 +157,13 @@ export function useShortNameOf(t?: Tournament) {
 export function useNameOf(t?: Tournament) {
   const { playerNames } = useData();
   return (id: string | null | undefined) => (id ? playerNames[id] ?? t?.playerNames[id] ?? '—' : '—');
+}
+
+/** Адреса страниц: короткие, если есть, иначе по id (для удалённых игроков). */
+export function usePaths() {
+  const { tournamentSlug, playerSlug } = useData();
+  return {
+    tournament: (id: string) => `/t/${tournamentSlug[id] ?? id}`,
+    player: (id: string) => `/players/${playerSlug[id] ?? id}`,
+  };
 }

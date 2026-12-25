@@ -1,6 +1,7 @@
 import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { joinName } from './lib/names';
+import { freeSlug, playerBaseSlug, tournamentBaseSlug } from './lib/slug';
 import { downstreamMatches, resolveBracket } from './lib/playoff';
 import { buildGroupMatches } from './lib/standings';
 import type { BestOf, GroupKey, SetScore, StoredPlayoff, Tournament, TournamentStatus } from './types';
@@ -10,9 +11,10 @@ const tournamentsCol = collection(db, 'tournaments');
 
 // ── Игроки ────────────────────────────────────────────────
 /** name = «Имя Фамилия» тоже сохраняется: по нему сортирует база и его проверяют правила доступа. */
-export async function addPlayer(firstName: string, lastName: string, birthYear: number | null) {
+export async function addPlayer(firstName: string, lastName: string, birthYear: number | null, takenSlugs: Iterable<string> = []) {
   const ref = await addDoc(playersCol, {
     name: joinName(firstName, lastName),
+    slug: freeSlug(playerBaseSlug(joinName(firstName, lastName)), takenSlugs),
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     birthYear,
@@ -21,8 +23,10 @@ export async function addPlayer(firstName: string, lastName: string, birthYear: 
   return ref.id;
 }
 
-export function updatePlayer(id: string, data: { firstName: string; lastName: string; birthYear: number | null }) {
+/** currentSlug — адрес страницы сейчас: сохраняем его, чтобы после переименования старая ссылка работала. */
+export function updatePlayer(id: string, data: { firstName: string; lastName: string; birthYear: number | null; currentSlug?: string }) {
   return updateDoc(doc(db, 'players', id), {
+    ...(data.currentSlug ? { slug: data.currentSlug } : {}),
     name: joinName(data.firstName, data.lastName),
     firstName: data.firstName.trim(),
     lastName: data.lastName.trim(),
@@ -44,8 +48,11 @@ export async function createTournament(input: {
   thirdPlace: boolean;
   groups: Partial<Record<GroupKey, string[]>>;
   playerNames: Record<string, string>;
+  takenSlugs?: Iterable<string>;
 }) {
+  const slug = freeSlug(tournamentBaseSlug(input.name, input.date), input.takenSlugs ?? []);
   const data: Omit<Tournament, 'id'> = {
+    slug,
     name: input.name.trim(),
     date: input.date,
     season: input.season.trim(),
@@ -59,13 +66,14 @@ export async function createTournament(input: {
     playerNames: input.playerNames,
     createdAt: Date.now(),
   };
-  const ref = await addDoc(tournamentsCol, data);
-  return ref.id;
+  await addDoc(tournamentsCol, data);
+  return slug;
 }
 
+/** В data можно передать slug — текущий адрес, чтобы он не поменялся после переименования. */
 export function updateTournamentInfo(
   id: string,
-  data: Partial<Pick<Tournament, 'name' | 'date' | 'season' | 'bestOf' | 'playoffSize' | 'thirdPlace'>>,
+  data: Partial<Pick<Tournament, 'name' | 'date' | 'season' | 'bestOf' | 'playoffSize' | 'thirdPlace' | 'slug'>>,
 ) {
   return updateDoc(doc(db, 'tournaments', id), data);
 }

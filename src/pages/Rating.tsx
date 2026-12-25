@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useData } from '../hooks/data';
+import { useData, usePaths } from '../hooks/data';
 import { shortFromFull } from '../lib/names';
 import { PARTICIPATION_POINTS, PLACE_POINTS, PROGRESS_POINTS, seasonRating } from '../lib/results';
 
 export default function Rating() {
   const { tournaments, playerNames, playerShort } = useData();
+  const paths = usePaths();
   const seasons = [...new Set(tournaments.map((t) => t.season))].sort((a, b) => b.localeCompare(a));
   const [season, setSeason] = useState(seasons[0] ?? '');
   const current = seasons.includes(season) ? season : seasons[0] ?? '';
@@ -78,7 +79,7 @@ export default function Rating() {
                     </span>
                   </td>
                   <td className="py-2.5 font-semibold max-w-28 sm:max-w-none truncate">
-                    <Link to={`/players/${r.playerId}`} className="hover:underline">
+                    <Link to={paths.player(r.playerId)} className="hover:underline">
                       <span className="sm:hidden">{playerShort[r.playerId] ?? shortFromFull(r.name)}</span>
                       <span className="hidden sm:inline">{r.name}</span>
                     </Link>

@@ -49,6 +49,7 @@ export function normalizeTournament(id: string, raw: Raw): Tournament {
     playoff,
     playerNames: (raw.playerNames ?? {}) as Record<string, string>,
     createdAt: (raw.createdAt as number) ?? 0,
+    slug: (raw.slug as string) || undefined,
     legacyPlayoff,
   };
 }

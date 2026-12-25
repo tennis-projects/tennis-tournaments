@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import StatusBadge, { formatDate } from '../components/StatusBadge';
-import { useData, useNameOf } from '../hooks/data';
+import { useData, useNameOf, usePaths } from '../hooks/data';
 import { finalPlacings, tournamentPlayerIds } from '../lib/results';
 import type { Tournament } from '../types';
 
@@ -52,9 +52,10 @@ export default function Home() {
 
 function TournamentCard({ t }: { t: Tournament }) {
   const name = useNameOf(t);
+  const paths = usePaths();
   const winner = t.status === 'finished' ? finalPlacings(t)[0] : null;
   return (
-    <Link to={`/t/${t.id}`} className="card p-4 block hover:border-court-200 hover:shadow-sm transition">
+    <Link to={paths.tournament(t.id)} className="card p-4 block hover:border-court-200 hover:shadow-sm transition">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-bold truncate">{t.name}</div>
