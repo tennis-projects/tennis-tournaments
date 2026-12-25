@@ -23,7 +23,7 @@ export default function Rating() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
         <div>
-          <h1 className="font-display text-2xl font-bold">{t.rating.title}</h1>
+          <h1 className="font-display text-2xl font-black">{t.rating.title}</h1>
           <p className="text-sm text-muted mt-1">{t.rating.counted(finishedCount)}</p>
         </div>
         {seasons.length > 0 && (
@@ -97,7 +97,7 @@ export default function Rating() {
                       <span className="hidden sm:inline">{r.name}</span>
                     </Link>
                   </td>
-                  <td className={`${td} font-display font-bold text-court-700`}>{r.points}</td>
+                  <td className={`${td} font-display font-extrabold text-court-700`}>{r.points}</td>
                   <td className={td}>{r.tournaments}</td>
                   <td className={td}>{r.titles || '—'}</td>
                   <td className={td}>{r.silvers || '—'}</td>

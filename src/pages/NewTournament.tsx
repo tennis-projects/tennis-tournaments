@@ -117,7 +117,7 @@ export default function NewTournament() {
       <Link to="/" className="text-sm text-muted hover:text-ink">
         {t.common.allTournaments}
       </Link>
-      <h1 className="font-display text-2xl font-bold mt-2 mb-5">{t.create.title}</h1>
+      <h1 className="font-display text-2xl font-black mt-2 mb-5">{t.create.title}</h1>
 
       <div className="card p-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr] mb-4">
         <label>
@@ -188,7 +188,7 @@ export default function NewTournament() {
         {active.map((g) => (
           <div key={g} className="card p-4">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-display font-bold text-court-700">
+              <h3 className="font-display font-extrabold text-court-700">
                 {t.common.group} {g}
               </h3>
               <span className="text-xs text-muted">{t.create.countShort(groups[g].length)}</span>

@@ -3,7 +3,7 @@
  * Ничего не кэширует надолго: страницы всегда берутся из сети (чтобы родители видели свежий счёт),
  * а без интернета показывается последняя сохранённая версия главной страницы.
  */
-const CACHE = 'shell-v1';
+const CACHE = 'shell-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.add('/')).then(() => self.skipWaiting()));

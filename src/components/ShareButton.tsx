@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNameOf, usePaths } from '../hooks/data';
+import { useData, useNameOf, usePaths } from '../hooks/data';
+import { guessKid, kidOf } from '../lib/gender';
 import { useT } from '../i18n';
 import { finalPlacings, playerRecord } from '../lib/results';
 import { drawShareCard, shareImage } from '../lib/shareCard';
@@ -13,6 +14,7 @@ export default function ShareButton({ tour, playerId, compact }: { tour: Tournam
   const name = useNameOf(tour);
   const fmt = useFormatDate();
   const paths = usePaths();
+  const { players } = useData();
   const [busy, setBusy] = useState(false);
 
   async function go() {
@@ -35,6 +37,12 @@ export default function ShareButton({ tour, playerId, compact }: { tour: Tournam
         ],
         points: done && pl ? `+${pl.points} ${t.share.points}` : null,
         site: location.host,
+        slogan: place === 1 ? t.share.winSlogan : t.share.playSlogan,
+        sloganSub: place === 1 ? t.share.winSub : t.share.playSub,
+        kid: (() => {
+          const p = players.find((x) => x.id === playerId);
+          return p ? kidOf(p) : guessKid(name(playerId));
+        })(),
       });
       const url = location.origin + paths.player(playerId);
       await shareImage(blob, `${slugify(name(playerId)) || 'player'}-${slugify(tour.name) || 'tournament'}.png`, `${name(playerId)} · ${tour.name}`, url);

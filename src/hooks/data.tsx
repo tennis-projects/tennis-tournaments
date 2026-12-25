@@ -150,6 +150,7 @@ function normalizePlayer(id: string, raw: Record<string, unknown>): Player {
     firstName,
     lastName,
     birthYear: (raw.birthYear as number | null) ?? null,
+    gender: raw.gender === 'm' || raw.gender === 'f' ? raw.gender : null,
     createdAt: raw.createdAt as number | undefined,
     slug: (raw.slug as string) || undefined,
   };

@@ -123,13 +123,13 @@ export default function MatchDialog(props: Props) {
     `font-bold leading-tight ${st.winner === side ? 'text-court-900' : st.winner ? 'text-muted' : 'text-ink'}`;
 
   const Avatar = ({ id }: { id: string | null }) => (
-    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-court-100 text-court-700 grid place-items-center font-display font-bold text-xl mx-auto">
+    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-court-100 text-court-700 grid place-items-center font-display font-extrabold text-xl mx-auto">
       {id ? name(id).slice(0, 1).toUpperCase() : '?'}
     </div>
   );
 
   const numInput =
-    'text-center rounded-lg border border-line bg-paper font-display font-bold focus:outline-2 focus:outline-court-500 focus:bg-white';
+    'text-center rounded-lg border border-line bg-paper font-display font-extrabold focus:outline-2 focus:outline-court-500 focus:bg-white';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 grid place-items-end sm:place-items-center p-0 sm:p-4" onClick={onClose}>
@@ -172,7 +172,7 @@ export default function MatchDialog(props: Props) {
             );
             if (side === 1) return player;
             return [
-              <div key="score" className="font-display font-bold text-4xl sm:text-5xl tabular-nums whitespace-nowrap">
+              <div key="score" className="font-display font-extrabold text-4xl sm:text-5xl tabular-nums whitespace-nowrap">
                 <span className={st.winner === 2 ? 'text-muted' : ''}>{big[0] ?? '–'}</span>
                 <span className="text-muted mx-2">:</span>
                 <span className={st.winner === 1 ? 'text-muted' : ''}>{big[1] ?? '–'}</span>

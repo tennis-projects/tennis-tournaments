@@ -62,7 +62,7 @@ function TournamentView({ tour }: { tour: Tournament }) {
       </Link>
       <div className="mt-2 mb-5">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold leading-tight">{tour.name}</h1>
+          <h1 className="font-display text-2xl font-black leading-tight">{tour.name}</h1>
           <ExcelButton
             run={async () => {
               const { exportTournament } = await import('../lib/excel');
@@ -217,7 +217,7 @@ function MatchesTab({ tour, name, short, onOpen }: TabProps) {
       <div className="grid gap-4 md:grid-cols-2">
         {groups.map((g) => (
           <div key={g} className="card px-2 py-1">
-            <h3 className="font-display font-bold text-court-700 pt-3 pb-1 px-2">
+            <h3 className="font-display font-extrabold text-court-700 pt-3 pb-1 px-2">
               {t.common.group} {g}
             </h3>
             {matches

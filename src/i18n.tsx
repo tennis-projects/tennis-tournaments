@@ -22,7 +22,7 @@ function plural(n: number, one: string, few: string, many: string) {
 
 const ru = {
   locale: 'ru-RU',
-  appName: 'Турниры',
+  appName: 'MyTennisTour',
   nav: { tournaments: 'Турниры', rating: 'Рейтинг', players: 'Игроки', help: 'Как пользоваться' },
   role: { admin: 'админ', coach: 'тренер' },
   auth: {
@@ -206,6 +206,9 @@ const ru = {
     firstName: 'Имя',
     lastName: 'Фамилия',
     birthYear: 'Год рожд.',
+    gender: 'Кто',
+    boy: 'Мальчик',
+    girl: 'Девочка',
     yearPh: 'Год',
     firstPh: 'Анна',
     lastPh: 'Петрова',
@@ -261,6 +264,7 @@ const ru = {
     rules:
       'Если 3 место делят двое (нет матча за 3 место), оба получают очки за 3 место. При равенстве очков выше тот, у кого больше золотых медалей, затем серебряных, затем больше побед в матчах, затем лучше разница геймов. % — доля выигранных матчей за сезон.',
   },
+  brand: { slogan: 'STRONGER WITH EVERY MATCH.', sloganLocal: 'Сильнее с каждым матчем.', afterLoss: 'После поражения', quote: 'Цитата чемпиона' },
   share: {
     button: 'Поделиться',
     making: 'Готовлю картинку…',
@@ -270,6 +274,10 @@ const ru = {
     sets: 'сеты',
     games: 'геймы',
     points: 'очков рейтинга',
+    winSlogan: 'BORN TO COMPETE.',
+    winSub: 'Дух соревнования',
+    playSlogan: 'PLAY WITH HEART.',
+    playSub: 'Эмоции и характер',
     failed: 'Не удалось сделать картинку',
   },
   install: {
@@ -332,7 +340,7 @@ export type Dict = typeof ru;
 
 const me: Dict = {
   locale: 'sr-Latn-ME',
-  appName: 'Turniri',
+  appName: 'MyTennisTour',
   nav: { tournaments: 'Turniri', rating: 'Rang lista', players: 'Igrači', help: 'Kako koristiti' },
   role: { admin: 'admin', coach: 'trener' },
   auth: {
@@ -517,6 +525,9 @@ const me: Dict = {
     firstName: 'Ime',
     lastName: 'Prezime',
     birthYear: 'God. rođ.',
+    gender: 'Ko',
+    boy: 'Dječak',
+    girl: 'Djevojčica',
     yearPh: 'Godina',
     firstPh: 'Ana',
     lastPh: 'Petrović',
@@ -572,6 +583,7 @@ const me: Dict = {
     rules:
       'Ako 3. mjesto dijele dvojica (nema meča za 3. mjesto), oba dobijaju bodove za 3. mjesto. Kod jednakih bodova viši je onaj sa više zlatnih, pa srebrnih medalja, zatim više pobjeda u mečevima, pa bolja razlika gemova. % — udio dobijenih mečeva u sezoni.',
   },
+  brand: { slogan: 'STRONGER WITH EVERY MATCH.', sloganLocal: 'Jači sa svakim mečom.', afterLoss: 'Poslije poraza', quote: 'Citat šampiona' },
   share: {
     button: 'Podijeli',
     making: 'Pravim sliku…',
@@ -581,6 +593,10 @@ const me: Dict = {
     sets: 'setovi',
     games: 'gemovi',
     points: 'bodova',
+    winSlogan: 'BORN TO COMPETE.',
+    winSub: 'Duh takmičenja',
+    playSlogan: 'PLAY WITH HEART.',
+    playSub: 'Emocije i karakter',
     failed: 'Pravljenje slike nije uspjelo',
   },
   install: {
@@ -641,7 +657,7 @@ const me: Dict = {
 
 const en: Dict = {
   locale: 'en-GB',
-  appName: 'Tournaments',
+  appName: 'MyTennisTour',
   nav: { tournaments: 'Tournaments', rating: 'Ranking', players: 'Players', help: 'How to use' },
   role: { admin: 'admin', coach: 'coach' },
   auth: {
@@ -824,6 +840,9 @@ const en: Dict = {
     firstName: 'First name',
     lastName: 'Last name',
     birthYear: 'Born',
+    gender: 'Who',
+    boy: 'Boy',
+    girl: 'Girl',
     yearPh: 'Year',
     firstPh: 'Anna',
     lastPh: 'Smith',
@@ -879,6 +898,7 @@ const en: Dict = {
     rules:
       'If two players share 3rd place (no third-place match), both get 3rd-place points. On equal points, more gold medals rank higher, then silver, then more match wins, then better game difference. % — share of matches won in the season.',
   },
+  brand: { slogan: 'STRONGER WITH EVERY MATCH.', sloganLocal: '', afterLoss: 'After a loss', quote: 'Champion quote' },
   share: {
     button: 'Share',
     making: 'Making the picture…',
@@ -888,6 +908,10 @@ const en: Dict = {
     sets: 'sets',
     games: 'games',
     points: 'ranking points',
+    winSlogan: 'BORN TO COMPETE.',
+    winSub: 'The spirit of competition',
+    playSlogan: 'PLAY WITH HEART.',
+    playSub: 'Emotion and character',
     failed: 'Could not make the picture',
   },
   install: {

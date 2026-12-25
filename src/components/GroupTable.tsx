@@ -70,7 +70,7 @@ export default function GroupTable({ group, rows, matches, bestOf, name, short, 
   return (
     <div className="card overflow-hidden -mx-2 sm:mx-0">
       <div className="px-3 sm:px-4 py-2.5 bg-court-50 flex items-center justify-between">
-        <h3 className="font-display font-bold text-court-700">
+        <h3 className="font-display font-extrabold text-court-700">
           {t.common.group} {group}
         </h3>
         {qualified.size > 0 && (

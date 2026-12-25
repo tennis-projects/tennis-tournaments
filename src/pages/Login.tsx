@@ -19,7 +19,7 @@ export default function Login() {
   if (user && !isAdmin) {
     return (
       <div className="card p-6 max-w-md mx-auto">
-        <h1 className="font-display text-xl font-bold mb-2">{t.auth.noRights}</h1>
+        <h1 className="font-display text-xl font-black mb-2">{t.auth.noRights}</h1>
         <p className="text-sm text-muted mb-3">{t.auth.noRightsText(user.email ?? '')}</p>
         <code className="block bg-court-50 rounded-lg p-3 text-sm break-all mb-4 select-all">{user.uid}</code>
         <button className="btn btn-ghost" onClick={() => logout()}>
@@ -47,7 +47,7 @@ export default function Login() {
         }
       }}
     >
-      <h1 className="font-display text-xl font-bold mb-1">{t.auth.login}</h1>
+      <h1 className="font-display text-xl font-black mb-1">{t.auth.login}</h1>
       <p className="text-sm text-muted mb-5">{t.auth.parentsNoLogin}</p>
       <label className="block mb-3">
         <span className="label">{t.auth.email}</span>

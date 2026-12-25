@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { CourtScene, Trophy } from '../components/Art';
 import ExcelButton from '../components/ExcelButton';
 import StatusBadge, { useFormatDate } from '../components/StatusBadge';
 import { useData, useNameOf, usePaths } from '../hooks/data';
@@ -20,16 +21,20 @@ export default function Home() {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 mb-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold">{t.home.title}</h1>
-          <p className="text-muted text-sm mt-1">{t.home.subtitle}</p>
+      <div className="card mb-6 p-4 sm:p-5 flex flex-col sm:flex-row items-stretch gap-4">
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-3 py-1">
+          <div>
+            <p className="text-xs font-black tracking-widest text-court-500 mb-1">{t.brand.slogan}</p>
+            <h1 className="font-display text-2xl sm:text-3xl font-black leading-tight">{t.home.title}</h1>
+            <p className="text-muted text-sm mt-1">{t.brand.sloganLocal || t.home.subtitle}</p>
+          </div>
+          {isAdmin && (
+            <Link to="/new" className="btn btn-primary self-start">
+              {t.home.newTournament}
+            </Link>
+          )}
         </div>
-        {isAdmin && (
-          <Link to="/new" className="btn btn-primary shrink-0">
-            {t.home.newTournament}
-          </Link>
-        )}
+        <CourtScene className="w-full h-40 sm:w-72 sm:h-auto sm:min-h-48 shrink-0" />
       </div>
 
       {tournaments.length === 0 && (
@@ -53,7 +58,7 @@ export default function Home() {
       ))}
 
       {isAdmin && tournaments.length > 0 && (
-        <div className="card p-4 flex flex-wrap items-center gap-3 border-dashed border-court-200 bg-court-50/50">
+        <div className="card p-4 flex flex-wrap items-center gap-3 bg-court-50">
           <p className="text-xs text-muted flex-1 min-w-48">{t.excel.allHint}</p>
           <ExcelButton
             label={t.excel.all}
@@ -75,7 +80,7 @@ function TournamentCard({ tour }: { tour: Tournament }) {
   const paths = usePaths();
   const winner = tour.status === 'finished' ? finalPlacings(tour)[0] : null;
   return (
-    <Link to={paths.tournament(tour.id)} className="card p-4 block hover:border-court-200 hover:shadow-sm transition">
+    <Link to={paths.tournament(tour.id)} className="card p-4 block hover:shadow-lg hover:-translate-y-0.5 transition">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-bold truncate">{tour.name}</div>
@@ -87,7 +92,7 @@ function TournamentCard({ tour }: { tour: Tournament }) {
       </div>
       {winner && (
         <div className="mt-3 text-sm flex items-center gap-2">
-          <span className="text-base">🏆</span>
+          <Trophy className="w-7 h-7 shrink-0" />
           <span className="font-semibold">{name(winner.playerId)}</span>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Boy, Coach, Girl, Logo } from './Art';
 import { detectDevice, useInstall } from '../hooks/install';
 import { LANGS, useT } from '../i18n';
 
@@ -46,20 +47,23 @@ export default function WelcomeDialog() {
         role="dialog"
         aria-modal="true"
         aria-label={t.help.welcome}
-        className="bg-paper w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto"
+        className="bg-paper w-full sm:max-w-lg rounded-t-[1.75rem] sm:rounded-[1.75rem] max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-court-700 text-white px-5 pt-5 pb-4 rounded-t-2xl relative">
+        <div className="bg-court-700 text-white px-5 pt-5 pb-0 rounded-t-[1.75rem] relative overflow-hidden">
           <button className="absolute right-4 top-3 text-court-100 hover:text-white text-2xl" onClick={close} aria-label={t.common.close}>
             ×
           </button>
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-full bg-ball grid place-items-center">
-              <span className="w-3.5 h-3.5 rounded-full bg-court-900" />
-            </span>
-            <h2 className="font-display font-bold text-xl">{t.help.welcome}</h2>
+            <Logo className="w-14 h-auto shrink-0" />
+            <h2 className="font-display font-black text-xl">{t.help.welcome}</h2>
           </div>
-          <p className="text-sm text-court-100 mt-2">{t.help.intro}</p>
+          <div className="flex items-end gap-3">
+            <p className="text-sm text-court-100 mt-2 pb-4 flex-1">{t.help.intro}</p>
+            <Girl className="h-24 w-auto shrink-0 -mb-1" />
+            <Boy className="h-24 w-auto shrink-0 -mb-1 -ml-4" />
+            <Coach className="h-28 w-auto shrink-0 -mb-1 -ml-4" />
+          </div>
         </div>
         <div className="p-5">
           <HelpContent compact />
@@ -79,7 +83,7 @@ export function HelpContent({ compact = false }: { compact?: boolean }) {
     <section className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
         <span
-          className={`font-display font-bold rounded-full px-3 py-1 text-sm ${
+          className={`font-display font-extrabold rounded-full px-3 py-1 text-sm ${
             tone === 'parent' ? 'bg-ball text-court-900' : 'bg-clay-500 text-white'
           }`}
         >
@@ -91,7 +95,7 @@ export function HelpContent({ compact = false }: { compact?: boolean }) {
         {items.map(([h, d], i) => (
           <li key={i} className="grid grid-cols-[28px_1fr] gap-2.5">
             <span
-              className={`w-7 h-7 rounded-full grid place-items-center font-display font-bold text-xs ${
+              className={`w-7 h-7 rounded-full grid place-items-center font-display font-extrabold text-xs ${
                 tone === 'parent' ? 'bg-court-100 text-court-700' : 'bg-clay-100 text-clay-600'
               }`}
             >
@@ -141,13 +145,9 @@ export function InstallCard() {
   // инструкция для этого устройства — первой и открытой, остальные свёрнуты
   const guides = [...t.install.guides].sort((a, b) => Number(b.id === mine) - Number(a.id === mine));
   return (
-    <section className="card p-4 sm:p-5 border-court-200 bg-court-50/60">
+    <section className="card p-4 sm:p-5 bg-court-50">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 shrink-0 rounded-xl bg-court-700 grid place-items-center">
-          <span className="w-5 h-5 rounded-full bg-ball grid place-items-center">
-            <span className="w-2 h-2 rounded-full bg-court-900" />
-          </span>
-        </span>
+        <img src="/icon-192.png" alt="" className="w-11 h-11 shrink-0 rounded-xl" />
         <div className="flex-1 min-w-0">
           <h3 className="font-bold text-sm">{t.help.installTitle}</h3>
           <p className="text-sm text-muted leading-snug mt-0.5">{t.help.installText}</p>

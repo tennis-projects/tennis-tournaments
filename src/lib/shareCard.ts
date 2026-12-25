@@ -11,20 +11,36 @@ export interface CardData {
   stats: { label: string; value: string }[];
   points: string | null; // «+100 очков рейтинга»
   site: string; // адрес сайта
+  kid: 'boy' | 'girl'; // кого рисовать рядом с тренером
+  slogan: string; // BORN TO COMPETE. / PLAY WITH HEART.
+  sloganSub: string; // перевод слогана
 }
 
+import { BOY_SVG, COACH_SVG, GIRL_SVG, LOGO_SVG, TROPHY_SVG } from './artSvg';
+
 const C = {
-  court900: '#0d2e18',
-  court700: '#17502a',
-  court500: '#2f7a45',
-  court100: '#dcecdf',
-  ball: '#d7ef3c',
-  paper: '#f7f5ef',
-  clay: '#d2693a',
+  ink: '#17321b',
+  court700: '#2f6a14',
+  court500: '#4f9a22',
+  court200: '#b9e19c',
+  grass: '#8fcf6c',
+  muted: '#55705a',
+  ball: '#d6ec74',
+  paper: '#eaf5e4',
+  clay: '#d06a3c',
   gold: '#f4c542',
-  silver: '#cfd6d2',
-  bronze: '#d99a6c',
+  silver: '#d3dbd5',
+  bronze: '#e0a477',
 };
+
+function loadSvg(svg: string): Promise<HTMLImageElement | null> {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, font: (s: number) => string) {
   let size = startSize;
@@ -59,129 +75,162 @@ export async function drawShareCard(d: CardData): Promise<Blob> {
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  // шрифты приложения (если не загрузились — будут системные)
+  // шрифт приложения (если не загрузился — будет системный)
   try {
-    await Promise.all([
-      document.fonts.load('700 96px Unbounded'),
-      document.fonts.load('500 40px Unbounded'),
-      document.fonts.load('800 60px Manrope'),
-      document.fonts.load('600 40px Manrope'),
-    ]);
+    await Promise.all([document.fonts.load('900 96px Nunito'), document.fonts.load('700 40px Nunito')]);
   } catch {
-    /* системные шрифты тоже подойдут */
+    /* системный шрифт тоже подойдёт */
   }
-  const display = (s: number, w = 700) => `${w} ${s}px Unbounded, Manrope, system-ui, sans-serif`;
-  const body = (s: number, w = 700) => `${w} ${s}px Manrope, system-ui, sans-serif`;
+  const font = (s: number, w = 900) => `${w} ${s}px Nunito, system-ui, sans-serif`;
+  const [logo, kidImg, coach, trophy] = await Promise.all([
+    loadSvg(LOGO_SVG),
+    loadSvg(d.kid === 'girl' ? GIRL_SVG : BOY_SVG),
+    loadSvg(COACH_SVG),
+    d.place === 1 ? loadSvg(TROPHY_SVG) : Promise.resolve(null),
+  ]);
 
-  // фон: зелёный корт с разметкой
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, C.court700);
-  g.addColorStop(1, C.court900);
-  ctx.fillStyle = g;
+  // фон: светлый, внизу — корт с травой
+  ctx.fillStyle = C.paper;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(90, 160, W - 180, H - 320);
-  // линии подачи — только в верхней части, чтобы не мешать имени и цифрам
-  ctx.beginPath();
-  ctx.moveTo(90, 540);
-  ctx.lineTo(W - 90, 540);
-  ctx.moveTo(W / 2, 540);
-  ctx.lineTo(W / 2, 620);
-  ctx.stroke();
+  const groundY = 1760;
+  ctx.fillStyle = C.court200;
+  ctx.fillRect(0, 1440, W, groundY - 1440);
+  ctx.fillStyle = C.grass;
+  ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillRect(60, groundY + 66, W - 120, 6);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  // логотип-мяч
-  ctx.fillStyle = C.ball;
-  ctx.beginPath();
-  ctx.arc(W / 2, 250, 54, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = C.court900;
-  ctx.beginPath();
-  ctx.arc(W / 2, 250, 22, 0, Math.PI * 2);
-  ctx.fill();
+  // логотип-переключатель
+  if (logo) ctx.drawImage(logo, W / 2 - 99, 110, 198, 108);
+  // надпись MyTennisTour: My и Tour — зелёные
+  ctx.textAlign = 'left';
+  const parts: [string, string, number][] = [
+    ['My', C.court500, 700],
+    ['Tennis', C.court700, 900],
+    ['Tour', C.court500, 900],
+  ];
+  const widths = parts.map(([txt, , w]) => {
+    ctx.font = font(34, w);
+    return ctx.measureText(txt).width;
+  });
+  let bx = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
+  parts.forEach(([txt, color, w], i) => {
+    ctx.font = font(34, w);
+    ctx.fillStyle = color;
+    ctx.fillText(txt, bx, 262);
+    bx += widths[i];
+  });
+  ctx.textAlign = 'center';
 
   // турнир и дата
-  ctx.fillStyle = '#ffffff';
-  ctx.font = display(58);
-  const tLines = wrap(ctx, d.tournament, W - 220);
-  tLines.forEach((l, i) => ctx.fillText(l, W / 2, 400 + i * 72));
-  const afterTitle = 400 + (tLines.length - 1) * 72;
-  ctx.fillStyle = C.court100;
-  ctx.font = body(36, 600);
-  ctx.fillText(d.date, W / 2, afterTitle + 64);
+  ctx.fillStyle = C.ink;
+  ctx.font = font(60);
+  const tLines = wrap(ctx, d.tournament, W - 200);
+  tLines.forEach((l, i) => ctx.fillText(l, W / 2, 350 + i * 72));
+  const afterTitle = 350 + (tLines.length - 1) * 72;
+  ctx.fillStyle = C.muted;
+  ctx.font = font(36, 700);
+  ctx.fillText(d.date, W / 2, afterTitle + 60);
 
-  // медаль с местом
-  const cy = 880;
+  // медаль с местом на белой «подушке»
+  const cy = 690;
   const medal = d.place === 1 ? C.gold : d.place === 2 ? C.silver : d.place === 3 ? C.bronze : C.ball;
-  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  ctx.save();
+  ctx.shadowColor = 'rgba(40,100,40,0.18)';
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(W / 2, cy, 250, 0, Math.PI * 2);
+  ctx.arc(W / 2, cy, 215, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = medal;
-  ctx.beginPath();
-  ctx.arc(W / 2, cy, 205, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(13,46,24,0.18)';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.arc(W / 2, cy, 170, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = C.court900;
-  if (d.place != null) {
-    ctx.font = display(d.place >= 10 ? 170 : 210);
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(d.place), W / 2, cy + 12);
-    ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+  if (trophy) {
+    // 1 место — кубок с ракеткой и мячом
+    ctx.drawImage(trophy, W / 2 - 185, cy - 205, 370, 401);
+  } else {
+    ctx.fillStyle = medal;
+    ctx.beginPath();
+    ctx.arc(W / 2, cy, 180, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(23,50,27,0.12)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(W / 2, cy, 148, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = C.ink;
+    if (d.place != null) {
+      ctx.font = font(d.place >= 10 ? 160 : 200);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(d.place), W / 2, cy + 14);
+      ctx.textBaseline = 'alphabetic';
+    }
   }
 
-  // место словами
-  ctx.fillStyle = C.ball;
-  ctx.font = display(64);
-  ctx.fillText(d.placeText.toUpperCase(), W / 2, cy + 360);
+  // место словами и имя
+  ctx.fillStyle = C.court700;
+  ctx.font = font(60);
+  ctx.fillText(d.placeText.toUpperCase(), W / 2, cy + 300);
+  ctx.fillStyle = C.ink;
+  const nameSize = fitText(ctx, d.player, W - 180, 96, (s) => font(s));
+  ctx.font = font(nameSize);
+  ctx.fillText(d.player, W / 2, cy + 405);
 
-  // имя игрока
-  ctx.fillStyle = '#ffffff';
-  const nameSize = fitText(ctx, d.player, W - 200, 92, (s) => display(s));
-  ctx.font = display(nameSize);
-  ctx.fillText(d.player, W / 2, cy + 490);
+  // слоган
+  ctx.fillStyle = C.court500;
+  ctx.font = font(36);
+  ctx.fillText(d.slogan, W / 2, cy + 470);
+  if (d.sloganSub) {
+    ctx.fillStyle = C.muted;
+    ctx.font = font(30, 700);
+    ctx.fillText(d.sloganSub, W / 2, cy + 512);
+  }
 
-  // статистика
-  const boxY = 1470;
+  // статистика — белые карточки
+  const boxY = 1236;
   const boxW = 270;
   const gap = 30;
   const n = d.stats.length;
   const startX = (W - (n * boxW + (n - 1) * gap)) / 2;
   d.stats.forEach((s, i) => {
     const x = startX + i * (boxW + gap);
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    roundRect(ctx, x, boxY, boxW, 170, 32);
-    ctx.fill();
+    ctx.save();
+    ctx.shadowColor = 'rgba(40,100,40,0.12)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 10;
     ctx.fillStyle = '#ffffff';
-    ctx.font = display(56);
-    ctx.fillText(s.value, x + boxW / 2, boxY + 88);
-    ctx.fillStyle = C.court100;
-    ctx.font = body(30, 600);
-    ctx.fillText(s.label, x + boxW / 2, boxY + 138);
+    roundRect(ctx, x, boxY, boxW, 160, 40);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = C.ink;
+    ctx.font = font(58);
+    ctx.fillText(s.value, x + boxW / 2, boxY + 84);
+    ctx.fillStyle = C.muted;
+    ctx.font = font(30, 700);
+    ctx.fillText(s.label, x + boxW / 2, boxY + 130);
   });
 
-  // очки рейтинга
+  // ребёнок и тренер на корте
+  if (kidImg) ctx.drawImage(kidImg, 20, groundY + 86 - 470 * 0.95, 260 * 0.95, 470 * 0.95);
+  if (coach) ctx.drawImage(coach, W - 20 - 250 * 0.85, groundY + 86 - 560 * 0.85, 250 * 0.85, 560 * 0.85);
+
+  // очки рейтинга — между персонажами
   if (d.points) {
-    ctx.font = body(40, 800);
+    ctx.font = font(40, 800);
     const pw = ctx.measureText(d.points).width + 80;
     ctx.fillStyle = C.clay;
-    roundRect(ctx, (W - pw) / 2, boxY + 215, pw, 76, 38);
+    roundRect(ctx, (W - pw) / 2, 1580, pw, 80, 40);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(d.points, W / 2, boxY + 266);
+    ctx.fillText(d.points, W / 2, 1634);
   }
 
   // адрес сайта
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.font = body(32, 600);
-  ctx.fillText(d.site, W / 2, H - 90);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = font(34, 800);
+  ctx.fillText(d.site, W / 2, H - 50);
 
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'));
 }

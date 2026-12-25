@@ -9,6 +9,7 @@ import { roundLabel, useT } from '../i18n';
 import { shortFromFull } from '../lib/names';
 import { resolveBracket } from '../lib/playoff';
 import { finalPlacings, headToHead, playerRecord, seasonProgress, seasonRating, tournamentPlayerIds } from '../lib/results';
+import { pickQuote } from '../lib/quotes';
 import { matchState } from '../lib/score';
 import { sortedMatches } from '../lib/standings';
 import type { BestOf, SetScore, Tournament } from '../types';
@@ -16,7 +17,7 @@ import type { BestOf, SetScore, Tournament } from '../types';
 export default function PlayerPage() {
   const { id: param = '' } = useParams();
   const { players, tournaments, playerNames, playerShort, playerBySlug } = useData();
-  const { t } = useT();
+  const { t, lang } = useT();
   const fmt = useFormatDate();
   const paths = usePaths();
   // адрес может быть коротким (varvara-batrakova) или старым (код из базы)
@@ -51,6 +52,11 @@ export default function PlayerPage() {
   });
   const pct = wins + losses ? Math.round((wins / (wins + losses)) * 100) : null;
   const h2h = headToHead(tournaments, id);
+  // цитата: после поражения в последнем турнире — Штеффи Граф
+  const latest = [...rows].sort((a, b) => b.tour.date.localeCompare(a.tour.date))[0];
+  const lostRecently = !!latest && latest.rec.losses > 0;
+  const quote = pickQuote(id, lostRecently);
+  const quoteLocal = lang === 'ru' ? quote.ru : lang === 'me' ? quote.me : '';
 
   return (
     <div>
@@ -58,11 +64,11 @@ export default function PlayerPage() {
         {t.common.allPlayers}
       </Link>
       <div className="flex items-center gap-3 mt-2">
-        <span className="w-14 h-14 rounded-full bg-court-100 text-court-700 grid place-items-center font-display font-bold text-2xl shrink-0">
+        <span className="w-14 h-14 rounded-full bg-court-100 text-court-700 grid place-items-center font-display font-extrabold text-2xl shrink-0">
           {displayName.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold leading-tight">{displayName}</h1>
+          <h1 className="font-display text-2xl font-black leading-tight">{displayName}</h1>
           <p className="text-muted text-sm">
             {player?.birthYear ? t.player.born(player.birthYear) : null}
             {player?.birthYear && rankPlace > 0 ? ' · ' : null}
@@ -82,6 +88,17 @@ export default function PlayerPage() {
         <Stat label={`🥇 ${t.player.titles}`} value={titles} />
         <Stat label={t.player.podiums} value={podiums} />
       </div>
+
+      {mine.length > 0 && (
+        <figure className="rounded-[1.5rem] bg-court-700 text-white px-5 py-4 mb-6">
+          <p className="text-[11px] font-black tracking-widest text-ball uppercase mb-1.5">
+            {lostRecently ? t.brand.afterLoss : t.brand.quote}
+          </p>
+          <blockquote className="font-extrabold text-base sm:text-lg leading-snug">“{quote.text}”</blockquote>
+          {quoteLocal && <p className="text-sm text-court-100 mt-1.5 leading-snug">{quoteLocal}</p>}
+          <figcaption className="text-xs font-black tracking-wider text-ball uppercase mt-2">— {quote.author}</figcaption>
+        </figure>
+      )}
 
       {progress.length > 0 && (
         <div className="mb-6">
@@ -131,7 +148,7 @@ export default function PlayerPage() {
           <details key={tour.id} className="card group">
             <summary className="list-none cursor-pointer p-4 flex items-center gap-3">
               <span
-                className={`w-10 h-10 rounded-full grid place-items-center font-display font-bold shrink-0 ${
+                className={`w-10 h-10 rounded-full grid place-items-center font-display font-extrabold shrink-0 ${
                   done && place === 1 ? 'bg-ball text-court-900' : 'bg-court-50 text-court-700'
                 }`}
               >

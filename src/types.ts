@@ -8,6 +8,8 @@ export interface Player {
   firstName: string;
   lastName: string;
   birthYear?: number | null;
+  /** 'm' — мальчик, 'f' — девочка (для рисунка на карточке) */
+  gender?: 'm' | 'f' | null;
   createdAt?: number;
   /** короткий адрес страницы игрока */
   slug?: string;

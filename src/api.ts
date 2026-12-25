@@ -11,26 +11,34 @@ const tournamentsCol = collection(db, 'tournaments');
 
 // ── Игроки ────────────────────────────────────────────────
 /** name = «Имя Фамилия» тоже сохраняется: по нему сортирует база и его проверяют правила доступа. */
-export async function addPlayer(firstName: string, lastName: string, birthYear: number | null, takenSlugs: Iterable<string> = []) {
+export async function addPlayer(
+  firstName: string,
+  lastName: string,
+  birthYear: number | null,
+  takenSlugs: Iterable<string> = [],
+  gender: 'm' | 'f' | null = null,
+) {
   const ref = await addDoc(playersCol, {
     name: joinName(firstName, lastName),
     slug: freeSlug(playerBaseSlug(joinName(firstName, lastName)), takenSlugs),
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     birthYear,
+    gender,
     createdAt: Date.now(),
   });
   return ref.id;
 }
 
 /** currentSlug — адрес страницы сейчас: сохраняем его, чтобы после переименования старая ссылка работала. */
-export function updatePlayer(id: string, data: { firstName: string; lastName: string; birthYear: number | null; currentSlug?: string }) {
+export function updatePlayer(id: string, data: { firstName: string; lastName: string; birthYear: number | null; gender?: 'm' | 'f' | null; currentSlug?: string }) {
   return updateDoc(doc(db, 'players', id), {
     ...(data.currentSlug ? { slug: data.currentSlug } : {}),
     name: joinName(data.firstName, data.lastName),
     firstName: data.firstName.trim(),
     lastName: data.lastName.trim(),
     birthYear: data.birthYear,
+    ...(data.gender ? { gender: data.gender } : {}),
   });
 }
 
