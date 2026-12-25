@@ -1,18 +1,12 @@
-import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { useState } from 'react';
 import { Navigate } from 'react-router';
-import { auth } from '../firebase';
+import { loadAuth, logout } from '../firebase';
 import { useData } from '../hooks/data';
-
-const ERRORS: Record<string, string> = {
-  'auth/invalid-credential': 'Неверная почта или пароль',
-  'auth/invalid-email': 'Некорректная почта',
-  'auth/too-many-requests': 'Слишком много попыток. Попробуйте позже',
-  'auth/user-disabled': 'Аккаунт отключён',
-};
+import { useT } from '../i18n';
 
 export default function Login() {
   const { user, isAdmin, authReady } = useData();
+  const { t } = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
@@ -25,14 +19,11 @@ export default function Login() {
   if (user && !isAdmin) {
     return (
       <div className="card p-6 max-w-md mx-auto">
-        <h1 className="font-display text-xl font-bold mb-2">Нет прав доступа</h1>
-        <p className="text-sm text-muted mb-3">
-          Вы вошли как <b>{user.email}</b>, но этот аккаунт не добавлен в список администраторов. Владелец проекта должен создать в
-          Firestore документ в коллекции <code>admins</code> с таким ID:
-        </p>
+        <h1 className="font-display text-xl font-bold mb-2">{t.auth.noRights}</h1>
+        <p className="text-sm text-muted mb-3">{t.auth.noRightsText(user.email ?? '')}</p>
         <code className="block bg-court-50 rounded-lg p-3 text-sm break-all mb-4 select-all">{user.uid}</code>
-        <button className="btn btn-ghost" onClick={() => signOut(auth)}>
-          Выйти
+        <button className="btn btn-ghost" onClick={() => logout()}>
+          {t.auth.logout}
         </button>
       </div>
     );
@@ -46,23 +37,24 @@ export default function Login() {
         setBusy(true);
         setErr('');
         try {
-          await signInWithEmailAndPassword(auth, email.trim(), password);
+          const { auth, mod } = await loadAuth();
+          await mod.signInWithEmailAndPassword(auth, email.trim(), password);
         } catch (e: unknown) {
           const code = (e as { code?: string }).code ?? '';
-          setErr(ERRORS[code] ?? 'Не удалось войти');
+          setErr(t.auth.errors[code] ?? t.auth.errors.default);
         } finally {
           setBusy(false);
         }
       }}
     >
-      <h1 className="font-display text-xl font-bold mb-1">Вход</h1>
-      <p className="text-sm text-muted mb-5">Родителям входить не нужно — всё видно по обычной ссылке.</p>
+      <h1 className="font-display text-xl font-bold mb-1">{t.auth.login}</h1>
+      <p className="text-sm text-muted mb-5">{t.auth.parentsNoLogin}</p>
       <label className="block mb-3">
-        <span className="label">Почта</span>
+        <span className="label">{t.auth.email}</span>
         <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
       <label className="block mb-4">
-        <span className="label">Пароль</span>
+        <span className="label">{t.auth.password}</span>
         <input
           className="field"
           type="password"
@@ -75,26 +67,27 @@ export default function Login() {
       {err && <p className="text-sm text-clay-600 mb-3">{err}</p>}
       {info && <p className="text-sm text-court-600 mb-3">{info}</p>}
       <button className="btn btn-primary w-full" disabled={busy}>
-        {busy ? 'Вхожу…' : 'Войти'}
+        {busy ? t.auth.submitting : t.auth.submit}
       </button>
       <button
         type="button"
         className="mt-3 text-sm text-muted hover:text-ink underline underline-offset-2 w-full"
         onClick={async () => {
           if (!email) {
-            setErr('Введите почту, чтобы сбросить пароль');
+            setErr(t.auth.enterEmailToReset);
             return;
           }
           try {
-            await sendPasswordResetEmail(auth, email.trim());
-            setInfo('Письмо для сброса пароля отправлено');
+            const { auth, mod } = await loadAuth();
+            await mod.sendPasswordResetEmail(auth, email.trim());
+            setInfo(t.auth.resetSent);
             setErr('');
           } catch {
-            setErr('Не удалось отправить письмо');
+            setErr(t.auth.resetFailed);
           }
         }}
       >
-        Забыли пароль?
+        {t.auth.forgot}
       </button>
     </form>
   );

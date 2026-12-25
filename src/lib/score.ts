@@ -31,23 +31,31 @@ export function matchState(sets: SetScore[] | undefined, bestOf: BestOf): MatchS
   return s;
 }
 
-/** Проверка введённого счёта. Возвращает текст ошибки или null. Незаконченный матч допустим. */
-export function validateSets(sets: SetScore[], bestOf: BestOf): string | null {
-  if (sets.length > bestOf) return `Не больше ${bestOf} сет${bestOf === 1 ? 'а' : 'ов'}`;
+export type SetErrorCode = 'tooMany' | 'notInt' | 'tie' | 'tbNotInt' | 'tbTie' | 'tbWinner' | 'extra';
+/** Ошибка ввода: код и номер сета (для tooMany — максимум сетов). Текст — в словаре i18n (match.errors). */
+export interface SetError {
+  code: SetErrorCode;
+  n: number;
+}
+
+/** Проверка введённого счёта. Возвращает ошибку или null. Незаконченный матч допустим. */
+export function validateSets(sets: SetScore[], bestOf: BestOf): SetError | null {
+  if (sets.length > bestOf) return { code: 'tooMany', n: bestOf };
   const need = setsToWin(bestOf);
   let a = 0;
   let b = 0;
+  const ok = (v: number) => Number.isInteger(v) && v >= 0 && v <= 99;
   for (let i = 0; i < sets.length; i++) {
-    const { a: x, b: y } = sets[i];
-    if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v <= 99)) return `Сет ${i + 1}: только целые числа 0–99`;
-    if (x === y) return `Сет ${i + 1}: в сете не бывает ничьей`;
-    const tb = sets[i].tb;
+    const n = i + 1;
+    const { a: x, b: y, tb } = sets[i];
+    if (!ok(x) || !ok(y)) return { code: 'notInt', n };
+    if (x === y) return { code: 'tie', n };
     if (tb) {
-      if (![tb.a, tb.b].every((v) => Number.isInteger(v) && v >= 0 && v <= 99)) return `Сет ${i + 1}: тай-брейк — только целые числа 0–99`;
-      if (tb.a === tb.b) return `Сет ${i + 1}: в тай-брейке не бывает ничьей`;
-      if ((tb.a > tb.b) !== (x > y)) return `Сет ${i + 1}: тай-брейк должен выиграть тот, кто выиграл сет`;
+      if (!ok(tb.a) || !ok(tb.b)) return { code: 'tbNotInt', n };
+      if (tb.a === tb.b) return { code: 'tbTie', n };
+      if (tb.a > tb.b !== x > y) return { code: 'tbWinner', n };
     }
-    if (a === need || b === need) return `Матч уже закончился после сета ${i}, сет ${i + 1} лишний`;
+    if (a === need || b === need) return { code: 'extra', n };
     if (x > y) a++;
     else b++;
   }
@@ -69,8 +77,3 @@ export function formatSets(sets: SetScore[], flip = false): string {
     })
     .join(' ');
 }
-
-export const BEST_OF_LABEL: Record<BestOf, string> = {
-  1: '1 сет',
-  3: 'до 2 побед (3 сета)',
-};

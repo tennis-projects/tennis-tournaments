@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import type { Auth } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 const useEmulator = import.meta.env.VITE_USE_EMULATOR === 'true';
@@ -22,11 +22,26 @@ const app = initializeApp(
       ? config
       : { apiKey: 'missing', projectId: 'missing', appId: 'missing' },
 );
-export const auth = getAuth(app);
 export const db = getFirestore(app);
 
 // Локальная разработка без интернета: `npm run emulators` + VITE_USE_EMULATOR=true
-if (useEmulator) {
-  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+if (useEmulator) connectFirestoreEmulator(db, '127.0.0.1', 8080);
+
+/**
+ * Вход админов подгружается отдельно и в фоне: родителям он не нужен,
+ * поэтому таблицы и счёт появляются на экране, не дожидаясь этой части.
+ */
+let authPromise: Promise<{ auth: Auth; mod: typeof import('firebase/auth') }> | null = null;
+export function loadAuth() {
+  authPromise ??= import('firebase/auth').then((mod) => {
+    const auth = mod.getAuth(app);
+    if (useEmulator) mod.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    return { auth, mod };
+  });
+  return authPromise;
+}
+
+export async function logout() {
+  const { auth, mod } = await loadAuth();
+  await mod.signOut(auth);
 }

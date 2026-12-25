@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { BestOf, SetScore } from '../types';
-import { BEST_OF_LABEL, matchState, validateSets } from '../lib/score';
+import { matchState, validateSets } from '../lib/score';
 import { usePaths } from '../hooks/data';
+import { useT } from '../i18n';
 
 interface Props {
   title: string;
@@ -38,11 +39,13 @@ const toDraft = (sets: SetScore[], n: number): Draft =>
     };
   });
 
-/** Карточка матча: статус, счёт по сетам, для админа — ввод счёта. */
+/** Карточка матча: статус, счёт по сетам, для админа — ввод счёта и тай-брейка. */
 export default function MatchDialog(props: Props) {
   const { title, subtitle, p1, p2, name, sets, bestOf, editable, lockedReason, onSave, confirmText, onClose } = props;
   const short = props.short ?? name;
   const paths = usePaths();
+  const { t } = useT();
+  const E = t.match.errors;
   const [draft, setDraft] = useState<Draft>(() => toDraft(sets, bestOf));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,7 +63,7 @@ export default function MatchDialog(props: Props) {
   }, [onClose]);
 
   const st = matchState(sets, bestOf);
-  const status = !ready ? 'Ждёт соперника' : st.complete ? 'Окончен' : st.started ? 'Идёт' : 'Не сыгран';
+  const status = !ready ? t.match.waiting : st.complete ? t.match.finished : st.started ? t.match.inProgress : t.match.notPlayed;
   // для матча в 1 сет крупно показываем геймы, для 3 сетов — счёт по сетам
   const big = bestOf === 1 ? [sets[0]?.a, sets[0]?.b] : st.started ? [st.setsA, st.setsB] : [undefined, undefined];
 
@@ -68,22 +71,24 @@ export default function MatchDialog(props: Props) {
     const out: SetScore[] = [];
     let gap = false;
     for (let i = 0; i < draft.length; i++) {
+      const n = i + 1;
       const { a, b, tb, ta, tbb } = draft[i];
       if (a === '' && b === '') {
-        if (tb && (ta !== '' || tbb !== '')) return `Сет ${i + 1}: сначала введите счёт сета`;
+        if (tb && (ta !== '' || tbb !== '')) return E.tbNoSet(n);
         gap = true;
         continue;
       }
-      if (a === '' || b === '') return `Сет ${i + 1}: введите оба числа`;
-      if (gap) return `Сначала заполните сет ${i}`;
+      if (a === '' || b === '') return E.both(n);
+      if (gap) return E.gap(n);
       const set: SetScore = { a: Number(a), b: Number(b) };
       if (tb) {
-        if (ta === '' || tbb === '') return `Сет ${i + 1}: введите счёт тай-брейка или уберите его`;
+        if (ta === '' || tbb === '') return E.tbEmpty(n);
         set.tb = { a: Number(ta), b: Number(tbb) };
       }
       out.push(set);
     }
-    return validateSets(out, bestOf) ?? out;
+    const v = validateSets(out, bestOf);
+    return v ? E[v.code](v.n) : out;
   }
 
   async function save(next: SetScore[]) {
@@ -95,11 +100,24 @@ export default function MatchDialog(props: Props) {
       await onSave(next);
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Не сохранилось');
+      setErr(e instanceof Error ? e.message : E.saveFailed);
     } finally {
       setBusy(false);
     }
   }
+
+  const trySave = () => {
+    const r = parse();
+    if (typeof r === 'string') setErr(r);
+    else save(r);
+  };
+
+  const update = (i: number, patch: Partial<Draft[number]>) => {
+    const next = draft.map((x) => ({ ...x }));
+    next[i] = { ...next[i], ...patch };
+    setDraft(next);
+    setErr('');
+  };
 
   const sideCls = (side: 1 | 2) =>
     `font-bold leading-tight ${st.winner === side ? 'text-court-900' : st.winner ? 'text-muted' : 'text-ink'}`;
@@ -109,6 +127,9 @@ export default function MatchDialog(props: Props) {
       {id ? name(id).slice(0, 1).toUpperCase() : '?'}
     </div>
   );
+
+  const numInput =
+    'text-center rounded-lg border border-line bg-paper font-display font-bold focus:outline-2 focus:outline-court-500 focus:bg-white';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 grid place-items-end sm:place-items-center p-0 sm:p-4" onClick={onClose}>
@@ -124,7 +145,7 @@ export default function MatchDialog(props: Props) {
             <div className="text-[11px] font-bold uppercase tracking-wider text-muted">{title}</div>
             {subtitle && <div className="text-xs text-muted">{subtitle}</div>}
           </div>
-          <button className="text-muted hover:text-ink text-2xl leading-none -mt-1" onClick={onClose} aria-label="Закрыть">
+          <button className="text-muted hover:text-ink text-2xl leading-none -mt-1" onClick={onClose} aria-label={t.common.close}>
             ×
           </button>
         </div>
@@ -133,23 +154,32 @@ export default function MatchDialog(props: Props) {
 
         {/* игроки и крупный счёт */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-4">
-          <div className="text-center min-w-0">
-            <Avatar id={p1} />
-            <div className={`${sideCls(1)} mt-2 truncate`}>
-              {p1 ? <Link to={paths.player(p1)} className="hover:underline">{name(p1)}</Link> : '—'}
-            </div>
-          </div>
-          <div className="font-display font-bold text-4xl sm:text-5xl tabular-nums whitespace-nowrap">
-            <span className={st.winner === 2 ? 'text-muted' : ''}>{big[0] ?? '–'}</span>
-            <span className="text-muted mx-2">:</span>
-            <span className={st.winner === 1 ? 'text-muted' : ''}>{big[1] ?? '–'}</span>
-          </div>
-          <div className="text-center min-w-0">
-            <Avatar id={p2} />
-            <div className={`${sideCls(2)} mt-2 truncate`}>
-              {p2 ? <Link to={paths.player(p2)} className="hover:underline">{name(p2)}</Link> : '—'}
-            </div>
-          </div>
+          {([1, 2] as const).map((side) => {
+            const id = side === 1 ? p1 : p2;
+            const player = (
+              <div key={side} className="text-center min-w-0">
+                <Avatar id={id} />
+                <div className={`${sideCls(side)} mt-2 truncate`}>
+                  {id ? (
+                    <Link to={paths.player(id)} className="hover:underline">
+                      {name(id)}
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
+                </div>
+              </div>
+            );
+            if (side === 1) return player;
+            return [
+              <div key="score" className="font-display font-bold text-4xl sm:text-5xl tabular-nums whitespace-nowrap">
+                <span className={st.winner === 2 ? 'text-muted' : ''}>{big[0] ?? '–'}</span>
+                <span className="text-muted mx-2">:</span>
+                <span className={st.winner === 1 ? 'text-muted' : ''}>{big[1] ?? '–'}</span>
+              </div>,
+              player,
+            ];
+          })}
         </div>
 
         {/* сеты */}
@@ -169,25 +199,14 @@ export default function MatchDialog(props: Props) {
                       <td key={i} className="p-1">
                         {canEdit ? (
                           <input
-                            className="w-12 h-11 text-center rounded-lg border border-line bg-paper font-display font-bold text-lg focus:outline-2 focus:outline-court-500 focus:bg-white"
+                            className={`w-12 h-11 text-lg ${numInput}`}
                             type="number"
                             inputMode="numeric"
                             min={0}
                             value={v}
-                            aria-label={`Сет ${i + 1}, ${name(side === 1 ? p1 : p2)}`}
-                            onChange={(e) => {
-                              const next = draft.map((x) => ({ ...x }));
-                              next[i][side === 1 ? 'a' : 'b'] = e.target.value;
-                              setDraft(next);
-                              setErr('');
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                const r = parse();
-                                if (typeof r === 'string') setErr(r);
-                                else save(r);
-                              }
-                            }}
+                            aria-label={t.match.setLabel(i + 1, short(side === 1 ? p1 : p2))}
+                            onChange={(e) => update(i, side === 1 ? { a: e.target.value } : { b: e.target.value })}
+                            onKeyDown={(e) => e.key === 'Enter' && trySave()}
                           />
                         ) : (
                           <div
@@ -215,14 +234,10 @@ export default function MatchDialog(props: Props) {
                       <button
                         type="button"
                         className="mt-1 text-[11px] font-semibold text-court-600 hover:underline whitespace-nowrap"
-                        title={`Добавить тай-брейк в сете ${i + 1}`}
-                        onClick={() => {
-                          const next = draft.map((x) => ({ ...x }));
-                          next[i].tb = true;
-                          setDraft(next);
-                        }}
+                        title={t.match.tbAddTitle(i + 1)}
+                        onClick={() => update(i, { tb: true })}
                       >
-                        + ТБ
+                        {t.match.tbButton}
                       </button>
                     )}
                   </td>
@@ -237,73 +252,59 @@ export default function MatchDialog(props: Props) {
           draft.map((d, i) =>
             d.tb ? (
               <div key={i} className="mt-3 flex items-center justify-center gap-2 text-sm">
-                <span className="text-muted text-xs w-28 text-right">Тай-брейк, сет {i + 1}</span>
-                {(['ta', 'tbb'] as const).map((k, j) => (
-                  <span key={k} className="contents">
-                    {j === 1 && <span className="text-muted">:</span>}
-                    <input
-                      className="w-11 h-9 text-center rounded-lg border border-line bg-paper font-bold focus:outline-2 focus:outline-court-500 focus:bg-white"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      value={d[k]}
-                      aria-label={`Тай-брейк сет ${i + 1}, ${short(j === 0 ? p1 : p2)}`}
-                      onChange={(e) => {
-                        const next = draft.map((x) => ({ ...x }));
-                        next[i][k] = e.target.value;
-                        setDraft(next);
-                        setErr('');
-                      }}
-                    />
-                  </span>
-                ))}
+                <span className="text-muted text-xs w-28 text-right">{t.match.tbRow(i + 1)}</span>
+                <input
+                  className={`w-11 h-9 ${numInput}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={d.ta}
+                  aria-label={`${t.match.tbRow(i + 1)}, ${short(p1)}`}
+                  onChange={(e) => update(i, { ta: e.target.value })}
+                />
+                <span className="text-muted">:</span>
+                <input
+                  className={`w-11 h-9 ${numInput}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={d.tbb}
+                  aria-label={`${t.match.tbRow(i + 1)}, ${short(p2)}`}
+                  onChange={(e) => update(i, { tbb: e.target.value })}
+                />
                 <button
                   type="button"
                   className="text-clay-600 text-lg leading-none px-1"
-                  title="Убрать тай-брейк"
-                  onClick={() => {
-                    const next = draft.map((x) => ({ ...x }));
-                    next[i] = { ...next[i], tb: false, ta: '', tbb: '' };
-                    setDraft(next);
-                  }}
+                  title={t.match.tbRemove}
+                  onClick={() => update(i, { tb: false, ta: '', tbb: '' })}
                 >
                   ×
                 </button>
               </div>
             ) : null,
           )}
-        {!canEdit && sets.some((x) => x.tb) && (
-          <p className="text-center text-xs text-muted mt-2">В скобках — очки тай-брейка</p>
-        )}
-        <p className="text-center text-xs text-muted mt-2">Формат: {BEST_OF_LABEL[bestOf]}</p>
+        {!canEdit && sets.some((x) => x.tb) && <p className="text-center text-xs text-muted mt-2">{t.match.tiebreakNote}</p>}
+        <p className="text-center text-xs text-muted mt-2">
+          {t.match.format}: {bestOf === 3 ? t.match.bestOf3 : t.match.bestOf1}
+        </p>
 
         {canEdit && (
           <div className="mt-5">
             {err && <p className="text-sm text-clay-600 mb-2 text-center">{err}</p>}
             <div className="flex gap-2">
-              <button
-                className="btn btn-primary flex-1"
-                disabled={busy}
-                onClick={() => {
-                  const r = parse();
-                  if (typeof r === 'string') setErr(r);
-                  else save(r);
-                }}
-              >
-                {busy ? 'Сохраняю…' : 'Сохранить счёт'}
+              <button className="btn btn-primary flex-1" disabled={busy} onClick={trySave}>
+                {busy ? t.common.saving : t.match.saveScore}
               </button>
               {sets.length > 0 && (
-                <button className="btn btn-danger" disabled={busy} onClick={() => confirm('Очистить счёт матча?') && save([])}>
-                  Очистить
+                <button className="btn btn-danger" disabled={busy} onClick={() => confirm(t.match.clearConfirm) && save([])}>
+                  {t.match.clear}
                 </button>
               )}
             </div>
-            <p className="text-xs text-muted mt-2 text-center">
-              Можно сохранять по ходу матча — родители увидят счёт сразу. Незаконченный матч в таблицу не идёт.
-            </p>
+            <p className="text-xs text-muted mt-2 text-center">{t.match.liveHint}</p>
           </div>
         )}
-        {editable && !ready && <p className="text-xs text-muted mt-4 text-center">Счёт можно ввести, когда определятся оба соперника.</p>}
+        {editable && !ready && <p className="text-xs text-muted mt-4 text-center">{t.match.waitBoth}</p>}
         {!editable && lockedReason && <p className="text-xs text-muted mt-4 text-center">{lockedReason}</p>}
       </div>
     </div>

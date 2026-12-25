@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import type { BestOf, SetScore } from '../types';
 import { matchState } from '../lib/score';
 
@@ -22,6 +23,7 @@ interface Props {
  *     Миша     3  4
  */
 export default function MatchLines({ p1, p2, bye1, bye2, name, short, sets, bestOf, reserveSets, compact }: Props) {
+  const { t } = useT();
   const st = matchState(sets, bestOf);
   const cols = reserveSets ? Math.max(sets.length, bestOf) : sets.length;
 
@@ -45,7 +47,7 @@ export default function MatchLines({ p1, p2, bye1, bye2, name, short, sets, best
             ) : (
               name(id)
             )
-          ) : bye ? <span className="text-muted tracking-wider text-xs">BYE</span> : <span className="text-muted">—</span>}
+          ) : bye ? <span className="text-muted tracking-wider text-xs">{t.match.bye}</span> : <span className="text-muted">—</span>}
         </span>
         {Array.from({ length: cols }, (_, i) => {
           const s = sets[i];
@@ -79,9 +81,10 @@ export default function MatchLines({ p1, p2, bye1, bye2, name, short, sets, best
 }
 
 export function StatusPill({ sets, bestOf, ready = true }: { sets: SetScore[]; bestOf: BestOf; ready?: boolean }) {
+  const { t } = useT();
   const st = matchState(sets, bestOf);
-  if (!ready) return <span className="text-[11px] text-muted">ждёт соперника</span>;
-  if (st.complete) return <span className="text-[11px] font-semibold text-court-600">Окончен</span>;
-  if (st.started) return <span className="text-[11px] font-semibold text-clay-600">Идёт</span>;
-  return <span className="text-[11px] text-muted">Не сыгран</span>;
+  if (!ready) return <span className="text-[11px] text-muted">{t.match.waitingShort}</span>;
+  if (st.complete) return <span className="text-[11px] font-semibold text-court-600">{t.match.finished}</span>;
+  if (st.started) return <span className="text-[11px] font-semibold text-clay-600">{t.match.inProgress}</span>;
+  return <span className="text-[11px] text-muted">{t.match.notPlayed}</span>;
 }

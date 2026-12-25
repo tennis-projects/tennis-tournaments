@@ -186,3 +186,52 @@ export function seasonRating(tournaments: Tournament[], season: string, currentN
     (a, b) => b.points - a.points || b.titles - a.titles || b.silvers - a.silvers || b.wins - a.wins || b.gamesDiff - a.gamesDiff || a.name.localeCompare(b.name, 'ru'),
   );
 }
+
+export interface H2HRow {
+  opponentId: string;
+  wins: number;
+  losses: number;
+}
+
+/** Личные встречи игрока со всеми соперниками по всем турнирам (только законченные матчи, без BYE). */
+export function headToHead(tournaments: Tournament[], playerId: string): H2HRow[] {
+  const map = new Map<string, H2HRow>();
+  const add = (t: Tournament, p1: string | null, p2: string | null, sets: { a: number; b: number }[]) => {
+    if (!p1 || !p2 || (p1 !== playerId && p2 !== playerId)) return;
+    const s = matchState(sets, t.bestOf);
+    if (!s.complete) return;
+    const first = p1 === playerId;
+    const opp = first ? p2 : p1;
+    const row = map.get(opp) ?? { opponentId: opp, wins: 0, losses: 0 };
+    if ((s.winner === 1) === first) row.wins++;
+    else row.losses++;
+    map.set(opp, row);
+  };
+  for (const t of tournaments) {
+    for (const m of Object.values(t.matches)) add(t, m.p1, m.p2, m.sets);
+    const b = resolveBracket(t);
+    if (b) for (const m of [...b.rounds.flat(), ...(b.third ? [b.third] : [])]) add(t, m.p1, m.p2, m.sets);
+  }
+  return [...map.values()].sort((a, b) => b.wins + b.losses - (a.wins + a.losses) || b.wins - a.wins);
+}
+
+export interface SeasonPoint {
+  tournamentId: string;
+  date: string;
+  name: string;
+  points: number;
+  total: number;
+}
+
+/** Очки игрока по завершённым турнирам сезона, по порядку дат, с нарастающим итогом — для графика. */
+export function seasonProgress(tournaments: Tournament[], season: string, playerId: string): SeasonPoint[] {
+  let total = 0;
+  return tournaments
+    .filter((t) => t.season === season && t.status === 'finished' && tournamentPlayerIds(t).includes(playerId))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+    .map((t) => {
+      const pts = finalPlacings(t).find((p) => p.playerId === playerId)?.points ?? 0;
+      total += pts;
+      return { tournamentId: t.id, date: t.date, name: t.name, points: pts, total };
+    });
+}

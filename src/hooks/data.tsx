@@ -1,7 +1,7 @@
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { auth, db, firebaseConfigured } from '../firebase';
+import { db, firebaseConfigured, loadAuth } from '../firebase';
 import { joinName, shortFromFull, shortName, splitName } from '../lib/names';
 import { normalizeTournament } from '../lib/normalize';
 import { assignSlugs, playerBaseSlug, tournamentBaseSlug } from '../lib/slug';
@@ -48,7 +48,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setAuthReady(true);
       return;
     }
-    return onAuthStateChanged(auth, async (u) => {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    loadAuth().then(({ auth, mod }) => {
+      if (cancelled) return;
+      unsub = mod.onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (u) {
         try {
@@ -64,7 +68,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setRole(null);
       }
       setAuthReady(true);
+      });
     });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, []);
 
   useEffect(() => {

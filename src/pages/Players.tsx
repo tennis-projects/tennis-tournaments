@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import * as api from '../api';
 import { useData, usePaths } from '../hooks/data';
+import { useT } from '../i18n';
 import { tournamentPlayerIds } from '../lib/results';
 import type { Player } from '../types';
 
 export default function Players() {
   const { players, tournaments, isAdmin, playerSlug } = useData();
+  const { t } = useT();
   const paths = usePaths();
   const [q, setQ] = useState('');
   const [first, setFirst] = useState('');
@@ -21,7 +23,7 @@ export default function Players() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-bold mb-5">Игроки</h1>
+      <h1 className="font-display text-2xl font-bold mb-5">{t.players.title}</h1>
 
       {isAdmin && (
         <form
@@ -36,25 +38,25 @@ export default function Players() {
           }}
         >
           <label>
-            <span className="label">Имя</span>
-            <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Варвара" required />
+            <span className="label">{t.players.firstName}</span>
+            <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder={t.players.firstPh} required />
           </label>
           <label>
-            <span className="label">Фамилия</span>
-            <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Батракова" />
+            <span className="label">{t.players.lastName}</span>
+            <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder={t.players.lastPh} />
           </label>
           <label>
-            <span className="label">Год рожд.</span>
+            <span className="label">{t.players.birthYear}</span>
             <input className="field" type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder="2016" />
           </label>
-          <button className="btn btn-primary">Добавить</button>
+          <button className="btn btn-primary">{t.common.add}</button>
           <p className="text-xs text-muted col-span-2 sm:col-span-4 -mt-1">
-            В группах и сетке показывается имя и первая буква фамилии: «Варвара Б.»
+            {t.players.shortHint}
           </p>
         </form>
       )}
 
-      <input className="field mb-3" placeholder="Поиск по имени" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="field mb-3" placeholder={t.players.search} value={q} onChange={(e) => setQ(e.target.value)} />
 
       <div className="card divide-y divide-line">
         {list.map((p) =>
@@ -66,22 +68,23 @@ export default function Players() {
                 <span className="font-semibold">{p.name}</span>
                 {p.birthYear ? <span className="text-muted text-sm"> · {p.birthYear}</span> : null}
               </Link>
-              <span className="text-xs text-muted">{count.get(p.id) ?? 0} турн.</span>
+              <span className="text-xs text-muted">{t.players.tournamentsShort(count.get(p.id) ?? 0)}</span>
               {isAdmin && (
                 <button className="text-sm text-court-600 hover:underline" onClick={() => setEditId(p.id)}>
-                  Изменить
+                  {t.common.edit}
                 </button>
               )}
             </div>
           ),
         )}
-        {list.length === 0 && <p className="px-4 py-6 text-center text-muted text-sm">Никого не найдено</p>}
+        {list.length === 0 && <p className="px-4 py-6 text-center text-muted text-sm">{t.common.nothingFound}</p>}
       </div>
     </div>
   );
 }
 
 function EditRow({ p, slug, onDone, played }: { p: Player; slug?: string; onDone: () => void; played: number }) {
+  const { t } = useT();
   const [first, setFirst] = useState(p.firstName);
   const [last, setLast] = useState(p.lastName);
   const [year, setYear] = useState(p.birthYear ? String(p.birthYear) : '');
@@ -94,27 +97,27 @@ function EditRow({ p, slug, onDone, played }: { p: Player; slug?: string; onDone
         onDone();
       }}
     >
-      <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Имя" aria-label="Имя" required />
-      <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Фамилия" aria-label="Фамилия" />
-      <input className="field" type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder="Год" />
-      <button className="btn btn-primary">Сохранить</button>
+      <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder={t.players.firstName} aria-label={t.players.firstName} required />
+      <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder={t.players.lastName} aria-label={t.players.lastName} />
+      <input className="field" type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder={t.players.yearPh} />
+      <button className="btn btn-primary">{t.common.save}</button>
       <button type="button" className="btn btn-ghost" onClick={onDone}>
-        Отмена
+        {t.common.cancel}
       </button>
       <button
         type="button"
         className="btn btn-danger"
         onClick={async () => {
           const warn = played
-            ? `«${p.name}» участвовал(а) в ${played} турн. Результаты останутся в истории под старым именем, но страница игрока пропадёт. Удалить?`
-            : `Удалить «${p.name}»?`;
+            ? t.players.deleteConfirmPlayed(p.name, played)
+            : t.players.deleteConfirm(p.name);
           if (confirm(warn)) {
             await api.deletePlayer(p.id);
             onDone();
           }
         }}
       >
-        Удалить
+        {t.common.delete}
       </button>
     </form>
   );

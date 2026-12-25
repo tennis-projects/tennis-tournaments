@@ -10,3 +10,19 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# служебный файл и manifest не кэшируем, чтобы обновления доходили сразу
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
+# файлы сборки с хешем в имени можно кэшировать надолго
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import ExcelButton from '../components/ExcelButton';
 import { useData, usePaths } from '../hooks/data';
+import { useT } from '../i18n';
 import { shortFromFull } from '../lib/names';
 import { PARTICIPATION_POINTS, PLACE_POINTS, PROGRESS_POINTS, seasonRating } from '../lib/results';
 
 export default function Rating() {
   const { tournaments, playerNames, playerShort } = useData();
   const paths = usePaths();
+  const { t } = useT();
   const seasons = [...new Set(tournaments.map((t) => t.season))].sort((a, b) => b.localeCompare(a));
   const [season, setSeason] = useState(seasons[0] ?? '');
   const current = seasons.includes(season) ? season : seasons[0] ?? '';
@@ -20,49 +23,59 @@ export default function Rating() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
         <div>
-          <h1 className="font-display text-2xl font-bold">Рейтинг сезона</h1>
-          <p className="text-sm text-muted mt-1">Учитываются завершённые турниры: {finishedCount}</p>
+          <h1 className="font-display text-2xl font-bold">{t.rating.title}</h1>
+          <p className="text-sm text-muted mt-1">{t.rating.counted(finishedCount)}</p>
         </div>
         {seasons.length > 0 && (
+          <div className="flex items-center gap-2">
+          {rows.length > 0 && (
+            <ExcelButton
+              run={async () => {
+                const { exportRating } = await import('../lib/excel');
+                await exportRating(t, tournaments, current, playerNames, (id) => (id ? playerNames[id] ?? '—' : '—'));
+              }}
+            />
+          )}
           <select className="field w-auto" value={current} onChange={(e) => setSeason(e.target.value)}>
             {seasons.map((s) => (
               <option key={s} value={s}>
-                Сезон {s}
+                {t.common.season} {s}
               </option>
             ))}
           </select>
+          </div>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <div className="card p-8 text-center text-muted">В этом сезоне ещё нет завершённых турниров.</div>
+        <div className="card p-8 text-center text-muted">{t.rating.empty}</div>
       ) : (
         <div className="card overflow-x-auto -mx-2 sm:mx-0">
           <table className="w-full text-[13px] sm:text-sm tabular-nums">
             <thead>
               <tr className="text-[10px] sm:text-[11px] uppercase tracking-wide text-muted bg-court-50">
                 <th className={`${th} text-left pl-2 sm:pl-4 w-8`}>#</th>
-                <th className={`${th} text-left`}>Игрок</th>
-                <th className={th}>Очки</th>
-                <th className={th} title="Сыграно турниров">
-                  <span className="sm:hidden">Т</span>
-                  <span className="hidden sm:inline">Турн.</span>
+                <th className={`${th} text-left`}>{t.common.player}</th>
+                <th className={th}>{t.common.points}</th>
+                <th className={th} title={t.excel.cols.tournaments}>
+                  <span className="sm:hidden">{t.rating.tournamentsShort}</span>
+                  <span className="hidden sm:inline">{t.rating.tournamentsH}</span>
                 </th>
-                <th className={th} title="Золото — 1 места">
+                <th className={th} title={t.rating.gold}>
                   🥇
                 </th>
-                <th className={th} title="Серебро — 2 места">
+                <th className={th} title={t.rating.silver}>
                   🥈
                 </th>
-                <th className={th} title="Победы – поражения в матчах">
-                  В–П
+                <th className={th} title={t.rating.record}>
+                  {t.common.matchesShort}
                 </th>
-                <th className={th} title="Процент выигранных матчей">
+                <th className={th} title={t.rating.pct}>
                   %
                 </th>
-                <th className={`${th} pr-2 sm:pr-4`} title="Лучшее место">
-                  <span className="sm:hidden">Луч.</span>
-                  <span className="hidden sm:inline">Лучшее</span>
+                <th className={`${th} pr-2 sm:pr-4`} title={t.rating.bestTitle}>
+                  <span className="sm:hidden">{t.rating.bestShort}</span>
+                  <span className="hidden sm:inline">{t.rating.best}</span>
                 </th>
               </tr>
             </thead>
@@ -101,26 +114,23 @@ export default function Rating() {
       )}
 
       <details className="mt-4 text-sm text-muted">
-        <summary className="cursor-pointer">Как начисляются очки</summary>
+        <summary className="cursor-pointer">{t.rating.how}</summary>
         <div className="mt-2 card p-4 text-ink">
-          <p className="mb-2">За каждый завершённый турнир:</p>
+          <p className="mb-2">{t.rating.perTournament}</p>
           <div className="flex flex-wrap gap-1.5 mb-2">
             {PLACE_POINTS.map((p, i) => (
               <span key={i} className="rounded-lg bg-court-50 px-2 py-1 text-xs">
-                {i + 1} место — <b>{p}</b>
+                {t.rating.placePoints(i + 1)} — <b>{p}</b>
               </span>
             ))}
             <span className="rounded-lg bg-court-50 px-2 py-1 text-xs">
-              выиграл матч в группе или вышел в плей-офф — <b>{PROGRESS_POINTS}</b>
+              {t.rating.progress} — <b>{PROGRESS_POINTS}</b>
             </span>
             <span className="rounded-lg bg-court-50 px-2 py-1 text-xs">
-              за участие — <b>{PARTICIPATION_POINTS}</b>
+              {t.rating.participation} — <b>{PARTICIPATION_POINTS}</b>
             </span>
           </div>
-          <p className="text-muted text-xs">
-            Если 3 место делят двое (нет матча за 3 место), оба получают очки за 3 место. При равенстве очков выше тот, у кого больше
-            золотых медалей, затем больше побед в матчах, затем лучше разница геймов. % — доля выигранных матчей за сезон.
-          </p>
+          <p className="text-muted text-xs">{t.rating.rules}</p>
         </div>
       </details>
     </div>

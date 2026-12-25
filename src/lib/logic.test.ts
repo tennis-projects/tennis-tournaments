@@ -40,10 +40,10 @@ describe('счёт по сетам', () => {
     expect(matchState([{ a: 6, b: 4 }], 3)).toMatchObject({ complete: false, started: true, winner: null });
   });
   it('проверка ввода', () => {
-    expect(validateSets([{ a: 6, b: 6 }], 3)).toMatch(/ничьей/);
-    expect(validateSets([{ a: 6, b: 1 }, { a: 6, b: 2 }, { a: 6, b: 3 }], 3)).toMatch(/лишний/);
+    expect(validateSets([{ a: 6, b: 6 }], 3)).toEqual({ code: 'tie', n: 1 });
+    expect(validateSets([{ a: 6, b: 1 }, { a: 6, b: 2 }, { a: 6, b: 3 }], 3)).toEqual({ code: 'extra', n: 3 });
     expect(validateSets([{ a: 6, b: 1 }, { a: 2, b: 6 }], 3)).toBeNull();
-    expect(validateSets([{ a: 4, b: 1 }, { a: 4, b: 2 }], 1)).toMatch(/Не больше 1/);
+    expect(validateSets([{ a: 4, b: 1 }, { a: 4, b: 2 }], 1)).toEqual({ code: 'tooMany', n: 1 });
   });
 });
 
@@ -177,8 +177,8 @@ describe('старые данные', () => {
 describe('тай-брейк', () => {
   it('проверка и запись 7:6(5)', () => {
     expect(validateSets([{ a: 7, b: 6, tb: { a: 7, b: 5 } }], 3)).toBeNull();
-    expect(validateSets([{ a: 7, b: 6, tb: { a: 5, b: 7 } }], 3)).toMatch(/тот, кто выиграл сет/);
-    expect(validateSets([{ a: 7, b: 6, tb: { a: 6, b: 6 } }], 3)).toMatch(/ничьей/);
+    expect(validateSets([{ a: 7, b: 6, tb: { a: 5, b: 7 } }], 3)).toEqual({ code: 'tbWinner', n: 1 });
+    expect(validateSets([{ a: 7, b: 6, tb: { a: 6, b: 6 } }], 3)).toEqual({ code: 'tbTie', n: 1 });
     expect(formatSets([{ a: 6, b: 3 }, { a: 7, b: 6, tb: { a: 7, b: 5 } }])).toBe('6:3 7:6(5)');
     expect(formatSets([{ a: 5, b: 4, tb: { a: 7, b: 3 } }], true)).toBe('4:5(3)');
   });
@@ -254,5 +254,24 @@ describe('короткие адреса', () => {
     ]);
     expect(m).toEqual({ a: 'x', b: 'x-2', c: 'x-old' });
     expect(freeSlug('x', ['x', 'x-2'])).toBe('x-3');
+  });
+});
+
+import { headToHead, seasonProgress } from './results';
+describe('страница игрока', () => {
+  it('личные встречи и очки по сезону', () => {
+    const t = excelTournament();
+    t.playoff = seedBracket(t)!;
+    play(t, 'r1m0', [[4, 0]]);
+    play(t, 'r1m1', [[4, 1]]);
+    play(t, 'r2m0', [[4, 0]]);
+    play(t, 'third', [[4, 0]]);
+    t.status = 'finished';
+    const h = headToHead([t], 'Миша');
+    expect(h.find((x) => x.opponentId === 'Варя')).toEqual({ opponentId: 'Варя', wins: 1, losses: 0 });
+    expect(h.reduce((a, x) => a + x.wins, 0)).toBe(5);
+    const t2 = { ...excelTournament(), id: 't2', date: '2026-11-01', status: 'finished' as const, playoffSize: 0 };
+    const p = seasonProgress([t2, t], '2026', 'Миша');
+    expect(p.map((x) => [x.tournamentId, x.points, x.total])).toEqual([['t', 100, 100], ['t2', 100, 200]]);
   });
 });

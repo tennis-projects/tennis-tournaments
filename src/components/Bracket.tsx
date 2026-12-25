@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BestOf } from '../types';
-import { roundName, type BracketMatch, type ResolvedBracket } from '../lib/playoff';
+import { type BracketMatch, type ResolvedBracket } from '../lib/playoff';
+import { roundLabel, useT } from '../i18n';
 import MatchLines from './MatchLines';
 
 interface Props {
@@ -48,6 +49,7 @@ function MatchBox({ m, R, bestOf, name, onOpen, full }: { m: BracketMatch; R: nu
 }
 
 function Tree({ bracket, bestOf, name, onOpen, fluid }: Props & { fluid: boolean }) {
+  const { t } = useT();
   const R = bracket.rounds.length;
   const firstCount = bracket.rounds[0].length;
   const unit = 84; // высота одной ячейки первого круга
@@ -61,7 +63,7 @@ function Tree({ bracket, bestOf, name, onOpen, fluid }: Props & { fluid: boolean
           <div key={r} className={fluid ? 'flex-1 min-w-0' : 'shrink-0'}>
             <div className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2 h-4">
               {round[0].round === R ? '🏆 ' : ''}
-              {roundName(r + 1, R)}
+              {roundLabel(t, r + 1, R)}
             </div>
             <div className="flex flex-col" style={{ height }}>
               {round.map((m, i) => (
@@ -83,7 +85,7 @@ function Tree({ bracket, bestOf, name, onOpen, fluid }: Props & { fluid: boolean
 
       {bracket.third && (
         <div className={`mt-6 ${fluid ? 'w-1/2 pr-2.5' : ''}`}>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">Матч за 3 место</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">{t.round.third}</div>
           <MatchBox m={bracket.third} R={R} bestOf={bestOf} name={name} onOpen={onOpen} full={fluid} />
         </div>
       )}
@@ -92,6 +94,7 @@ function Tree({ bracket, bestOf, name, onOpen, fluid }: Props & { fluid: boolean
 }
 
 function ByRound({ bracket, bestOf, name, onOpen }: Props) {
+  const { t } = useT();
   const R = bracket.rounds.length;
   // по умолчанию — первый круг, где есть несыгранный матч
   const firstOpen = bracket.rounds.findIndex((round) => round.some((m) => m.p1 && m.p2 && !m.state.complete));
@@ -110,7 +113,7 @@ function ByRound({ bracket, bestOf, name, onOpen }: Props) {
             }`}
           >
             {i === R - 1 ? '🏆 ' : ''}
-            {roundName(i + 1, R)}
+            {roundLabel(t, i + 1, R)}
           </button>
         ))}
       </div>
@@ -121,11 +124,11 @@ function ByRound({ bracket, bestOf, name, onOpen }: Props) {
       </div>
       {isFinal && bracket.third && (
         <div className="mt-5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">Матч за 3 место</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">{t.round.third}</div>
           <MatchBox m={bracket.third} R={R} bestOf={bestOf} name={name} onOpen={onOpen} full />
         </div>
       )}
-      {!isFinal && <p className="text-xs text-muted mt-3">Переключайте круги кнопками выше.</p>}
+      {!isFinal && <p className="text-xs text-muted mt-3">{t.round.switchHint}</p>}
     </div>
   );
 }

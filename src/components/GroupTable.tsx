@@ -4,6 +4,7 @@ import type { StandingRow } from '../lib/standings';
 import { matchState } from '../lib/score';
 import SetsText from './SetsText';
 import { usePaths } from '../hooks/data';
+import { useT } from '../i18n';
 
 interface Props {
   group: string;
@@ -24,6 +25,7 @@ interface Props {
  */
 export default function GroupTable({ group, rows, matches, bestOf, name, short, qualified, onOpen }: Props) {
   const paths = usePaths();
+  const { t } = useT();
   const order = rows.map((r) => r.playerId);
   const n = order.length;
   const fits = n <= 5;
@@ -47,7 +49,7 @@ export default function GroupTable({ group, rows, matches, bestOf, name, short, 
           {st.started ? (
             <>
               <SetsText sets={m.sets} flip={flip} stackOnMobile />
-              {!st.complete && <span className="block text-[10px]">идёт</span>}
+              {!st.complete && <span className="block text-[10px]">{t.match.inProgressCell}</span>}
             </>
           ) : (
             '—'
@@ -68,10 +70,12 @@ export default function GroupTable({ group, rows, matches, bestOf, name, short, 
   return (
     <div className="card overflow-hidden -mx-2 sm:mx-0">
       <div className="px-3 sm:px-4 py-2.5 bg-court-50 flex items-center justify-between">
-        <h3 className="font-display font-bold text-court-700">Группа {group}</h3>
+        <h3 className="font-display font-bold text-court-700">
+          {t.common.group} {group}
+        </h3>
         {qualified.size > 0 && (
           <span className="text-[11px] text-muted flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-ball border border-court-700" /> в плей-офф
+            <span className="w-2 h-2 rounded-full bg-ball border border-court-700" /> {t.tournament.toPlayoff}
           </span>
         )}
       </div>
@@ -90,23 +94,23 @@ export default function GroupTable({ group, rows, matches, bestOf, name, short, 
           )}
           <thead>
             <tr className="text-[10px] sm:text-[11px] uppercase tracking-wide text-muted">
-              <th className={`${th} text-left pl-1.5 sm:pl-4`}>Игрок</th>
+              <th className={`${th} text-left pl-1.5 sm:pl-4`}>{t.common.player}</th>
               {order.map((id, i) => (
                 <th key={id} className={`${th} border-l border-line ${fits ? '' : 'min-w-14'}`} title={name(id)}>
                   {i + 1}
                 </th>
               ))}
-              <th className={`${th} border-l border-line`} title="Матчи: победы – поражения">
-                <span className="sm:hidden">М</span>
-                <span className="hidden sm:inline">Матчи</span>
+              <th className={`${th} border-l border-line`} title={t.common.matches}>
+                <span className="sm:hidden">{t.common.matchesShort}</span>
+                <span className="hidden sm:inline">{t.common.matches}</span>
               </th>
-              <th className={th} title="Сеты: выиграно – проиграно">
-                <span className="sm:hidden">С</span>
-                <span className="hidden sm:inline">Сеты</span>
+              <th className={th} title={t.common.sets}>
+                <span className="sm:hidden">{t.common.setsShort}</span>
+                <span className="hidden sm:inline">{t.common.sets}</span>
               </th>
-              <th className={`${th} pr-0.5 sm:pr-4`} title="Геймы: выиграно – проиграно">
-                <span className="sm:hidden">Г</span>
-                <span className="hidden sm:inline">Геймы</span>
+              <th className={`${th} pr-0.5 sm:pr-4`} title={t.common.games}>
+                <span className="sm:hidden">{t.common.gamesShort}</span>
+                <span className="hidden sm:inline">{t.common.games}</span>
               </th>
             </tr>
           </thead>

@@ -4,7 +4,7 @@ import * as api from '../api';
 import { useData } from '../hooks/data';
 import PlayoffSizeSelect from '../components/PlayoffSizeSelect';
 import { splitName } from '../lib/names';
-import { BEST_OF_LABEL } from '../lib/score';
+import { useT } from '../i18n';
 import { GROUP_KEYS, type BestOf, type GroupKey } from '../types';
 
 const MIN_PER_GROUP = 2;
@@ -19,6 +19,7 @@ function today() {
 
 export default function NewTournament() {
   const { players, tournaments, tournamentSlug, playerSlug } = useData();
+  const { t } = useT();
   const navigate = useNavigate();
   const lastSeason = tournaments[0]?.season;
 
@@ -79,10 +80,10 @@ export default function NewTournament() {
   const problems: string[] = [];
   for (const g of active) {
     const n = groups[g].length;
-    if (n < MIN_PER_GROUP) problems.push(`В группе ${g} нужно минимум ${MIN_PER_GROUP} игрока`);
-    if (n > MAX_PER_GROUP) problems.push(`В группе ${g} не больше ${MAX_PER_GROUP} игроков`);
+    if (n < MIN_PER_GROUP) problems.push(t.create.minPlayers(g, MIN_PER_GROUP));
+    if (n > MAX_PER_GROUP) problems.push(t.create.maxPlayers(g, MAX_PER_GROUP));
   }
-  if (playoffSize > chosen.size && chosen.size > 0) problems.push(`В плей-офф выходят ${playoffSize}, а игроков всего ${chosen.size}`);
+  if (playoffSize > chosen.size && chosen.size > 0) problems.push(t.create.tooManyPlayoff(playoffSize, chosen.size));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -94,7 +95,7 @@ export default function NewTournament() {
       for (const k of active) g[k] = groups[k];
       const playerNames = Object.fromEntries([...chosen].map((id) => [id, nameOf(id)]));
       const slug = await api.createTournament({
-        name: name || `Турнир ${date}`,
+        name: name || t.create.defaultName(date),
         date,
         season,
         bestOf,
@@ -114,27 +115,27 @@ export default function NewTournament() {
   return (
     <form onSubmit={submit}>
       <Link to="/" className="text-sm text-muted hover:text-ink">
-        ← Все турниры
+        {t.common.allTournaments}
       </Link>
-      <h1 className="font-display text-2xl font-bold mt-2 mb-5">Новый турнир</h1>
+      <h1 className="font-display text-2xl font-bold mt-2 mb-5">{t.create.title}</h1>
 
       <div className="card p-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr] mb-4">
         <label>
-          <span className="label">Название</span>
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Осенний кубок U10" />
+          <span className="label">{t.admin.name}</span>
+          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder={t.create.namePlaceholder} />
         </label>
         <label>
-          <span className="label">Дата</span>
+          <span className="label">{t.admin.date}</span>
           <input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
         <label>
-          <span className="label">Сезон (для рейтинга)</span>
+          <span className="label">{t.admin.seasonForRating}</span>
           <input className="field" value={season} onChange={(e) => setSeason(e.target.value)} placeholder="2026" required />
         </label>
       </div>
 
       <div className="card p-4 mb-4">
-        <span className="label">Количество групп</span>
+        <span className="label">{t.create.groupCount}</span>
         <div className="flex flex-wrap items-center gap-2">
           {[1, 2, 3, 4].map((n) => (
             <button
@@ -155,31 +156,30 @@ export default function NewTournament() {
 
       <div className="card p-4 mb-4 grid gap-4 sm:grid-cols-3 items-end">
         <label className="block">
-          <span className="label">Формат матча</span>
+          <span className="label">{t.admin.format}</span>
           <select className="field" value={bestOf} onChange={(e) => setBestOf(Number(e.target.value) as BestOf)}>
-            <option value={3}>{BEST_OF_LABEL[3]}</option>
-            <option value={1}>{BEST_OF_LABEL[1]}</option>
+            <option value={3}>{t.match.bestOf3}</option>
+            <option value={1}>{t.match.bestOf1}</option>
           </select>
         </label>
         <label className="block">
-          <span className="label">В плей-офф выходят</span>
+          <span className="label">{t.admin.playoffCount}</span>
           <PlayoffSizeSelect value={playoffSize} max={Math.max(chosen.size, 16)} onChange={setPlayoffSize} />
         </label>
         <label className="flex items-center gap-2 text-sm pb-2.5">
           <input type="checkbox" checked={thirdPlace && playoffSize >= 4} disabled={playoffSize < 4} onChange={(e) => setThirdPlace(e.target.checked)} />
-          Матч за 3 место
+          {t.admin.thirdPlace}
         </label>
         <p className="text-xs text-muted sm:col-span-3 -mt-1">
-          В плей-офф сначала выходят победители групп, затем лучшие из вторых мест и т.д. Игроки одной группы разводятся по сетке,
-          чтобы встретиться как можно позже. Если число не 2, 4, 8 или 16 — сильнейшие получают BYE (проходят в следующий круг без игры).
+          {t.create.playoffExplain}
         </p>
       </div>
 
       <div className="flex items-center justify-between mb-2">
-        <h2 className="font-bold">Игроки по группам</h2>
+        <h2 className="font-bold">{t.create.playersByGroup}</h2>
         {active.length > 1 && chosen.size > 1 && (
           <button type="button" className="btn btn-ghost text-xs py-1.5" onClick={shuffle}>
-            🎲 Перемешать
+            {t.create.shuffle}
           </button>
         )}
       </div>
@@ -188,26 +188,28 @@ export default function NewTournament() {
         {active.map((g) => (
           <div key={g} className="card p-4">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-display font-bold text-court-700">Группа {g}</h3>
-              <span className="text-xs text-muted">{groups[g].length} игр.</span>
+              <h3 className="font-display font-bold text-court-700">
+                {t.common.group} {g}
+              </h3>
+              <span className="text-xs text-muted">{t.create.countShort(groups[g].length)}</span>
             </div>
             <ol className="mb-3">
               {groups[g].map((id, i) => (
                 <li key={id} className="flex items-center gap-2 py-1.5 border-b border-line text-sm">
                   <span className="text-muted w-4">{i + 1}</span>
                   <span className="flex-1 font-semibold truncate">{nameOf(id)}</span>
-                  <button type="button" className="text-muted px-1 hover:text-ink" onClick={() => move(g, i, -1)} title="Выше">
+                  <button type="button" className="text-muted px-1 hover:text-ink" onClick={() => move(g, i, -1)} title={t.create.up}>
                     ↑
                   </button>
-                  <button type="button" className="text-muted px-1 hover:text-ink" onClick={() => move(g, i, 1)} title="Ниже">
+                  <button type="button" className="text-muted px-1 hover:text-ink" onClick={() => move(g, i, 1)} title={t.create.down}>
                     ↓
                   </button>
-                  <button type="button" className="text-clay-600 px-1" onClick={() => remove(g, id)} title="Убрать">
+                  <button type="button" className="text-clay-600 px-1" onClick={() => remove(g, id)} title={t.create.remove}>
                     ×
                   </button>
                 </li>
               ))}
-              {groups[g].length === 0 && <li className="text-sm text-muted py-1.5">Пока пусто</li>}
+              {groups[g].length === 0 && <li className="text-sm text-muted py-1.5">{t.create.empty}</li>}
             </ol>
 
             {available.length > 0 && (
@@ -215,9 +217,9 @@ export default function NewTournament() {
                 className="field mb-2"
                 value=""
                 onChange={(e) => e.target.value && add(g, e.target.value)}
-                aria-label={`Добавить игрока в группу ${g}`}
+                aria-label={t.create.addTo(g)}
               >
-                <option value="">+ Выбрать из списка игроков</option>
+                <option value="">{t.create.pick}</option>
                 {available.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -229,7 +231,7 @@ export default function NewTournament() {
             <div className="flex gap-2">
               <input
                 className="field"
-                placeholder="Новый: Имя Фамилия"
+                placeholder={t.create.newPlaceholder}
                 value={newNames[g]}
                 onChange={(e) => setNewNames((s) => ({ ...s, [g]: e.target.value }))}
                 onKeyDown={(e) => {
@@ -248,7 +250,7 @@ export default function NewTournament() {
       </div>
 
       <p className="text-xs text-muted mb-4">
-        Порядок в группе важен только при полном равенстве показателей (как в Excel): выше в списке — выше в таблице.
+        {t.create.orderHint}
       </p>
 
       {problems.length > 0 && chosen.size > 0 && (
@@ -261,7 +263,7 @@ export default function NewTournament() {
       {err && <p className="text-sm text-clay-600 mb-3">{err}</p>}
 
       <button className="btn btn-primary w-full sm:w-auto" disabled={busy || problems.length > 0}>
-        {busy ? 'Создаю…' : 'Создать турнир и расписание матчей'}
+        {busy ? t.create.submitting : t.create.submit}
       </button>
     </form>
   );
