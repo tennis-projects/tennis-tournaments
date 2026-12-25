@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { firebaseConfigured, logout } from '../firebase';
 import { useData } from '../hooks/data';
@@ -14,13 +14,14 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 export default function Layout() {
   const { user, isAdmin, role, error, loading } = useData();
   const { t } = useT();
+  const [spin, setSpin] = useState(0); // счётчик нажатий на логотип — каждый раз заново запускает анимацию мяча
 
   return (
     <div className="min-h-screen flex flex-col">
       <header className="bg-court-700 text-white">
         <div className="max-w-5xl mx-auto px-4 pt-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <Link to="/" className="flex items-center gap-2 mr-auto">
-            <Logo className="w-14 h-auto" />
+          <Link to="/" className="flex items-center gap-2 mr-auto" onClick={() => setSpin((n) => n + 1)}>
+            <Logo key={spin} className={`w-14 h-auto ${spin ? 'logo-anim' : ''}`} />
             <span className="font-display font-black text-lg tracking-tight" aria-label={t.appName}>
               <span className="font-bold text-ball">My</span>Tennis<span className="text-ball">Tour</span>
             </span>

@@ -117,3 +117,21 @@ input[type='number'] {
   color: var(--color-muted);
   margin-bottom: 0.3rem;
 }
+
+/* логотип: при нажатии мяч проезжает по переключателю и возвращается */
+.logo-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.logo-anim .logo-ball {
+  animation: logo-ball-toggle 0.9s cubic-bezier(0.45, 0, 0.25, 1);
+}
+@keyframes logo-ball-toggle {
+  0% { transform: translateX(0) rotate(0deg); }
+  45% { transform: translateX(-62px) rotate(-360deg); }
+  55% { transform: translateX(-62px) rotate(-360deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-anim .logo-ball { animation: none; }
+}

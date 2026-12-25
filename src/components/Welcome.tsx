@@ -120,11 +120,13 @@ export function HelpContent({ compact = false }: { compact?: boolean }) {
             <button
               key={l.code}
               onClick={() => setLang(l.code)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+              title={l.full}
+              aria-pressed={lang === l.code}
+              className={`min-w-11 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
                 lang === l.code ? 'bg-court-700 text-white border-court-700' : 'bg-white border-line text-ink'
               }`}
             >
-              {l.full}
+              {l.label}
             </button>
           ))}
         </div>

@@ -15,8 +15,10 @@ export function Logo({ className = 'w-12 h-auto', title }: { className?: string;
         </radialGradient>
       </defs>
       <rect x="3" y="3" width="126" height="66" rx="33" fill="url(#lg-pill)" stroke="#7ad35f" strokeWidth="5" />
-      <circle cx="97" cy="36" r="27" fill="url(#lg-ball)" />
-      <path d="M73 22 C 82 28, 86 54, 99 53 C 110 52, 114 34, 119 22" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      <g className="logo-ball">
+        <circle cx="97" cy="36" r="27" fill="url(#lg-ball)" />
+        <path d="M73 22 C 82 28, 86 54, 99 53 C 110 52, 114 34, 119 22" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
